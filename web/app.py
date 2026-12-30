@@ -103,6 +103,7 @@ class ScrapeRequest(BaseModel):
     max_results: int = Field(default=10, ge=1, le=500)
     headless: bool = Field(default=False)
     slow_mo: int = Field(default=50, ge=0)
+    enrich_emails: bool = Field(default=False, description="Crawl each lead's website for a public email")
 
 
 class FitEvaluateRequest(BaseModel):
@@ -147,13 +148,13 @@ class PipelineRequest(BaseModel):
 # Existing Google Maps endpoints (unchanged)
 # =====================================================================
 
-def _run_scrape(job_id: str, query: str, max_results: int, headless: bool, slow_mo: int):
+def _run_scrape(job_id: str, query: str, max_results: int, headless: bool, slow_mo: int, enrich_emails: bool):
     with JOBS_LOCK:
         JOBS[job_id]["status"] = "running"
         JOBS[job_id]["started_at"] = datetime.now().isoformat()
     try:
-        scraper = GoogleMapsScraper(headless=headless, slow_mo=slow_mo)
-        results = scraper.scrape(query=query, max_results=max_results)
+        scraper = GoogleMapsScraper(headless=headless, slow_mo=slow_mo, enrich_emails=enrich_emails)
+        results = scraper.scrape(query=query, max_results=max_results, enrich_emails=enrich_emails)
         csv_path = None
         if results:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -194,7 +195,8 @@ async def start_scrape(req: ScrapeRequest, background_tasks: BackgroundTasks):
     job_id = str(uuid.uuid4())
     job_record = {
         "id": job_id, "query": req.query.strip(), "max_results": req.max_results,
-        "headless": req.headless, "slow_mo": req.slow_mo, "status": "pending",
+        "headless": req.headless, "slow_mo": req.slow_mo, "enrich_emails": req.enrich_emails,
+        "status": "pending",
         "created_at": datetime.now().isoformat(), "started_at": None,
         "completed_at": None, "results": [], "results_count": 0,
         "csv_path": None, "error": None,
@@ -203,7 +205,7 @@ async def start_scrape(req: ScrapeRequest, background_tasks: BackgroundTasks):
         JOBS[job_id] = job_record
     _append_job_log(job_record)
     background_tasks.add_task(_run_scrape, job_id, req.query.strip(),
-                              req.max_results, req.headless, req.slow_mo)
+                              req.max_results, req.headless, req.slow_mo, req.enrich_emails)
     return JSONResponse({"job_id": job_id, "status": "pending"})
 
 

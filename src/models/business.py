@@ -19,6 +19,8 @@ class Business:
     reviews: str = "N/A"
     phone_valid: bool = False
     website_valid: bool = False
+    email: str = "N/A"
+    email_valid: bool = False
     lead_score: int = 0
     
     def to_dict(self) -> dict:
@@ -31,6 +33,8 @@ class Business:
             'phone_valid': self.phone_valid,
             'website': self.website,
             'website_valid': self.website_valid,
+            'email': self.email,
+            'email_valid': self.email_valid,
             'rating': self.rating,
             'reviews': self.reviews,
             'lead_score': self.lead_score
@@ -49,5 +53,7 @@ class Business:
             reviews=data.get('reviews', 'N/A'),
             phone_valid=data.get('phone_valid', False),
             website_valid=data.get('website_valid', False),
+            email=data.get('email', 'N/A'),
+            email_valid=data.get('email_valid', False),
             lead_score=data.get('lead_score', 0)
         )

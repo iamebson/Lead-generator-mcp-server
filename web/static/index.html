@@ -487,6 +487,14 @@
                   <small>Recommended: Google Maps blocks headless sessions.</small>
                 </span>
               </label>
+              <label class="switch span-2">
+                <input type="checkbox" id="scrapeEnrichEmail">
+                <span class="switch-track"></span>
+                <span class="switch-text">
+                  <strong>Enrich emails</strong>
+                  <small>Crawl each website for a contact email (slower).</small>
+                </span>
+              </label>
               <div class="form-actions span-2">
                 <button class="btn primary" id="scrapeBtn" type="submit">
                   <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Run scrape
@@ -521,6 +529,7 @@
                     <th>Business</th>
                     <th>Category</th>
                     <th>Contact</th>
+                    <th>Email</th>
                     <th>Rating</th>
                     <th>Lead score</th>
                   </tr>
@@ -1183,6 +1192,9 @@ function leadTableRowsHTML(leads, selectable) {
         <div class="contact-line"><span class="dot ${phoneValid ? 'ok' : 'off'}" title="${phoneValid ? 'Valid phone' : 'Unverified phone'}"></span><span>${esc(phone)}</span></div>
         <div class="contact-line"><span class="dot ${webOk ? 'ok' : 'off'}" title="${webOk ? 'Live website' : 'No live website'}"></span><span>${esc(website)}</span></div>
       </td>
+      <td>
+        ${l.email && l.email !== 'N/A' ? `<div class="contact-line mono muted">${esc(l.email)}</div>` : '<span class="muted">—</span>'}
+      </td>
       <td>${esc(rating)}${esc(reviews)}</td>
       <td>${scoreHTML(l.lead_score)}</td>
     </tr>`;
@@ -1194,7 +1206,8 @@ function leadsStatsHTML(leads) {
   const avg = total ? Math.round(leads.reduce((s, l) => s + (Number(l.lead_score) || 0), 0) / total) : 0;
   const validPhone = leads.filter((l) => l.phone_valid).length;
   const withWeb = leads.filter((l) => l.website && l.website !== 'N/A').length;
-  return statHTML('Total leads', total) + statHTML('Avg score', avg) + statHTML('Phone valid', validPhone) + statHTML('With website', withWeb);
+  const withEmail = leads.filter((l) => l.email && l.email !== 'N/A').length;
+  return statHTML('Total leads', total) + statHTML('Avg score', avg) + statHTML('Phone valid', validPhone) + statHTML('With website', withWeb) + statHTML('With email', withEmail);
 }
 
 function selectedLeadsList() {
@@ -1304,6 +1317,7 @@ async function startScrape(e) {
       max_results: clamp(parseInt($('scrapeMax').value, 10) || 10, 1, 500),
       slow_mo: Math.max(0, parseInt($('scrapeSlow').value, 10) || 0),
       headless: !$('scrapeVisible').checked,
+      enrich_emails: !!$('scrapeEnrichEmail').checked,
     });
     pollScrape(res.job_id);
   } catch (err) {
@@ -1660,6 +1674,7 @@ function applyPipelineJob(job) {
       address: '',
       phone: 'N/A', phone_valid: false,
       website: 'N/A', website_valid: false,
+      email: 'N/A', email_valid: false,
       rating: 'N/A', reviews: 'N/A', lead_score: 0,
       source: 'pipeline',
     }));
@@ -1954,7 +1969,7 @@ function renderRunDetail(job) {
       body += `<div class="stat-row">${leadsStatsHTML(results)}</div>
         <h3 class="section-title">Leads (${results.length})</h3>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Business</th><th>Category</th><th>Contact</th><th>Rating</th><th>Lead score</th></tr></thead>
+          <thead><tr><th>Business</th><th>Category</th><th>Contact</th><th>Email</th><th>Rating</th><th>Lead score</th></tr></thead>
           <tbody>${leadTableRowsHTML(results, false)}</tbody>
         </table></div>`;
     } else if (job.status === 'completed') {

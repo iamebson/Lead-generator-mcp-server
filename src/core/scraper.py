@@ -9,6 +9,7 @@ from src.services.extraction_service_v3 import DataExtractorV3
 from src.services.validation_service import ValidationService
 from src.services.scoring_service import LeadScoringService
 from src.services.export_service import ExportService
+from src.services.email_enrichment_service import EmailEnrichmentService
 from src.services.state_service import get_state_manager, ScrapingState
 from src.utils.logger import get_logger
 
@@ -18,24 +19,33 @@ logger = get_logger(__name__)
 class GoogleMapsScraper:
     """Main scraper class that orchestrates the scraping workflow."""
     
-    def __init__(self, headless: bool = True, slow_mo: int = 50):
+    def __init__(self, headless: bool = True, slow_mo: int = 50, enrich_emails: bool = False):
         """
         Initialize the scraper with all required services.
         
         Args:
             headless: Run browser in headless mode
             slow_mo: Slow down operations by specified milliseconds
+            enrich_emails: If True, crawl each lead's website for a public email
         """
         self.browser_manager = BrowserManager(headless, slow_mo)
         self.data_extractor = DataExtractorV3(self.browser_manager)
         self.validator = ValidationService()
         self.scorer = LeadScoringService()
         self.exporter = ExportService()
+        self.email_enricher = (
+            EmailEnrichmentService(
+                headless=headless, browser_manager=self.browser_manager
+            )
+            if enrich_emails
+            else None
+        )
     
     def scrape(
         self, 
         query: str, 
-        max_results: int = 100
+        max_results: int = 100,
+        enrich_emails: bool = False
     ) -> List[Dict]:
         """
         Execute the complete scraping workflow.
@@ -43,12 +53,19 @@ class GoogleMapsScraper:
         Args:
             query: Search query for Google Maps
             max_results: Maximum number of results to scrape
+            enrich_emails: If True, crawl each lead's website for a public email
             
         Returns:
             list: List of validated and scored business dictionaries
         """
         logger.info(f"Starting scrape for query: {query}")
         results = []
+        
+        if enrich_emails and self.email_enricher is None:
+            self.email_enricher = EmailEnrichmentService(
+                headless=self.browser_manager.headless,
+                browser_manager=self.browser_manager,
+            )
         
         try:
             self.browser_manager.start()
@@ -68,6 +85,14 @@ class GoogleMapsScraper:
             def collect_business(business_data: Dict, index: int = None):
                 # Validate
                 validated = self.validator.validate_business(business_data)
+                # Enrich email if website present
+                if enrich_emails and self.email_enricher:
+                    website = validated.get('website', 'N/A')
+                    if website and website != 'N/A':
+                        email = self.email_enricher.enrich(website)
+                        if email:
+                            validated['email'] = email
+                            validated['email_valid'] = True
                 # Score
                 scored = self.scorer.calculate_score(validated)
                 validated['lead_score'] = scored
@@ -86,6 +111,8 @@ class GoogleMapsScraper:
             logger.error(f"Error during scraping: {e}", exc_info=True)
             raise
         finally:
+            if self.email_enricher is not None:
+                self.email_enricher.close()
             self.browser_manager.close()
     
     def scrape_and_export(
@@ -94,7 +121,8 @@ class GoogleMapsScraper:
         max_results: int = 100,
         output_file: Optional[str] = None,
         export_format: str = 'csv',
-        resume: bool = True
+        resume: bool = True,
+        enrich_emails: bool = False,
     ) -> Optional[str]:
         """
         Scrape data and export to file with incremental saving and resume support.
@@ -106,13 +134,20 @@ class GoogleMapsScraper:
             output_file: Output filename (auto-generated if None)
             export_format: Export format ('csv' or 'json')
             resume: Enable resume functionality (default: True)
+            enrich_emails: If True, crawl each lead's website for a public email
             
         Returns:
             str: Path to exported file, or None if failed
         """
+        if enrich_emails and self.email_enricher is None:
+            self.email_enricher = EmailEnrichmentService(
+                headless=self.browser_manager.headless,
+                browser_manager=self.browser_manager,
+            )
+        
         if export_format.lower() == 'json':
             # JSON doesn't support incremental writing well, fall back to batch mode
-            data = self.scrape(query, max_results)
+            data = self.scrape(query, max_results, enrich_emails=enrich_emails)
             if not data:
                 logger.error("No data to export")
                 return None
@@ -231,6 +266,14 @@ class GoogleMapsScraper:
                 
                 # Validate
                 validated = self.validator.validate_business(business_data)
+                # Enrich email if website present
+                if enrich_emails and self.email_enricher:
+                    website = validated.get('website', 'N/A')
+                    if website and website != 'N/A':
+                        email = self.email_enricher.enrich(website)
+                        if email:
+                            validated['email'] = email
+                            validated['email_valid'] = True
                 # Score
                 scored = self.scorer.calculate_score(validated)
                 validated['lead_score'] = scored
@@ -285,4 +328,6 @@ class GoogleMapsScraper:
             return None
         finally:
             self.exporter.close_csv()
+            if self.email_enricher is not None:
+                self.email_enricher.close()
             self.browser_manager.close()

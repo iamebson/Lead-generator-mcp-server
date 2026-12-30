@@ -34,7 +34,8 @@ def register_scraping_tools(mcp) -> None:
     # ------------------------------------------------------------------
 
     @mcp.tool()
-    async def scrape_google_maps(query: str, max_results: int = None) -> str:
+    async def scrape_google_maps(query: str, max_results: int = None,
+                                  enrich_emails: bool = False) -> str:
         """
         Scrape business leads from Google Maps.
 
@@ -45,6 +46,7 @@ def register_scraping_tools(mcp) -> None:
         Args:
             query: Search query (e.g., 'coffee shops in Seattle', 'plumbers in NYC')
             max_results: Maximum number of results to scrape (default: 100, max: 500)
+            enrich_emails: If True, crawl each lead's website for a public email
 
         Returns:
             str: JSON string containing success, query, results_count, results, error
@@ -71,7 +73,7 @@ def register_scraping_tools(mcp) -> None:
         if max_results is None:
             max_results = DEFAULT_CONFIG.default_scrape_results
 
-        logger.info(f"Scraping tool called: query='{query}', max_results={max_results}")
+        logger.info(f"Scraping tool called: query='{query}', max_results={max_results}, enrich_emails={enrich_emails}")
 
         if not query or not query.strip():
             error_msg = "Error: Query parameter cannot be empty"
@@ -96,12 +98,14 @@ def register_scraping_tools(mcp) -> None:
         try:
             scraper = GoogleMapsScraper(
                 headless=DEFAULT_CONFIG.headless_browser,
-                slow_mo=DEFAULT_CONFIG.browser_slow_mo
+                slow_mo=DEFAULT_CONFIG.browser_slow_mo,
+                enrich_emails=enrich_emails
             )
 
             validated_data = scraper.scrape(
                 query=query,
-                max_results=max_results
+                max_results=max_results,
+                enrich_emails=enrich_emails
             )
 
             logger.info(f"Successfully scraped {len(validated_data)} businesses")
@@ -432,6 +436,7 @@ def register_scraping_tools(mcp) -> None:
                                       sender_company: str = "Your Agency",
                                       service_offering: str = None,
                                       proposal_format: str = "docx",
+                                      enrich_emails: bool = False,
                                       output_dir: str = "pipeline_output") -> str:
         """
         Run the full lead-to-proposal pipeline (Opportunity Scanner agent).
@@ -451,6 +456,7 @@ def register_scraping_tools(mcp) -> None:
             sender_company: Your company name
             service_offering: Description of services offered
             proposal_format: Proposal format, "docx" (Word) or "pdf"
+            enrich_emails: If True, crawl each lead's website for a public email
             output_dir: Output directory for results
 
         Returns:
@@ -484,6 +490,7 @@ def register_scraping_tools(mcp) -> None:
             sender_company=sender_company,
             service_offering=service_offering,
             proposal_format=fmt,
+            enrich_emails=enrich_emails,
             output_dir=output_dir,
         )
 

@@ -1,5 +1,6 @@
 # Lead Generator - Handoff / Project State
 
+**Updated 2026-12-30: Email enrichment now discovers contact links, filters template placeholders, and retries WAF/Cloudflare-blocked sites in a real Playwright browser (Crowe Dafinone email now found).**
 **Updated 2026-12-31: Extraction consistency fixes (rating/review parsing, website URL extraction + validation), PDF proposal option (fpdf2), and em dashes removed from all generated copy, UI strings, and docs.**
 **Updated 2026-12-31: Fixed visible-mode scrapes silently returning 0 results (Playwright temp dir EPERM → project `.tmp` fallback; scrape errors now surface instead of being swallowed; accurate zero-result UI messages).**
 **Updated 2026-12-31: Redesigned the web UI as a workbench (sidebar nav, 4-step flow, SVG icon system, sender profile, master–detail Run history) and fixed historical-run viewing/persistence in the backend.**
@@ -125,6 +126,28 @@ Local root: `C:\Users\ogunr\Documents\Default Workspace\Lead-generator-mcp-serve
 - **Address/phone** extraction now trims whitespace.
 - `extract_rating_from_label` accepts integer ratings (`4 stars`), comma decimals
   (`4,6`), and `N.N stars` labels.
+
+### Email enrichment hardening (2026-12-30) - `email_enrichment_service.py`, `scraper.py`
+- **Why**: Crowe Dafinone (`crowe.ng`) returned no email even though its contact page
+  has `info@crowe.ng`. `requests` got a Cloudflare 403 challenge and the old crawler
+  only tried fixed paths, so it never saw the contact page.
+- **Contact link discovery**: the plain HTTP crawl now follows same-site contact links
+  found on the homepage (then standard `/contact`, `/contact-us`, `/about`, ... paths,
+  then other about/team links) instead of relying only on hard-coded paths.
+- **Playwright fallback**: on 401/403/429/503, a Cloudflare/WAF challenge, or a
+  connection error, `EmailEnrichmentService` lazily starts a Playwright browser (same
+  stealth launch args as `BrowserManager`, headless setting passed from
+  `GoogleMapsScraper`), waits up to 12s for the challenge to clear, then crawls
+  homepage plus discovered contact pages. One browser is reused across leads;
+  `scraper.py` closes it in `finally` for both `scrape()` and `scrape_and_export()`.
+- **Cleanup**: decodes Cloudflare `data-cfemail` and percent-encoded `mailto:` emails,
+  and filters template/example addresses found in form hints or scripts (e.g. KPMG's
+  `abz@domain.com` form-validation example) via `PLACEHOLDER_DOMAINS`.
+- **Current direct results**: `http://www.crowe.ng/` returns `igho.dafinone@crowe.ng`
+  (personal ranking; `info@crowe.ng` is also collected from `/contact-us`),
+  `https://stransact.com/` returns `eben.joels@stransact.com` (decoded from the
+  homepage; `info@stransact.com` is still on `/contact`), and `http://www.kpmg.com/ng`
+  returns `None` (contact form only, no public email in the pages).
 
 ### PDF proposals (2026-12-31) - `proposal_service.py`
 - `ProposalService.generate(..., format="docx"|"pdf")` and
@@ -324,6 +347,16 @@ print(result.summary)
 - UI (2026-12-31): selected PDF in the Outreach footer → 8 `.pdf` cards → download 3.8 KB;
   switched to DOCX and regenerated → `.docx`; format persisted after reload; no em
   dash in Fit, Outreach, Proposals, or served HTML; no page/console errors.
+- Email enrichment (2026-12-30): scrape with `enrich_emails=True` crawls each lead's
+  website (homepage + discovered contact/about pages) for public emails, with a
+  Playwright fallback for Cloudflare/WAF-blocked sites. Live Google Maps run
+  `big five accounting firms in lagos` (max 3): KPMG Nigeria `None` (contact form only),
+  Stransact Partners `eben.joels@stransact.com` (`email_valid=True`), Crowe Dafinone
+  `igho.dafinone@crowe.ng` (`email_valid=True`, previously missing because
+  `crowe.ng` returned a Cloudflare 403). Emails add +5 fit-score bonus, appear in lead
+  tables, and are used in outreach messages (salutation + contact line).
+- Proposal format (2026-12-31): `format=docx|pdf` supported in API, MCP tools, and UI;
+  PDFs are ~3.7 KB each.
 
 ## 7. Known limitations / gotchas (handoff notes)
 - **Google Maps bot detection**: headless returns empty shell. Use visible mode.
@@ -352,6 +385,8 @@ print(result.summary)
 ## 8. Files to know (handoff map)
 - Entry points: `web/run.py` (UI), `src/cli.py` (CLI), `mcp_server/server.py` (MCP).
 - Core logic: `src/core/scraper.py` → services in `src/services/`.
+- Email enrichment: `src/services/email_enrichment_service.py` (HTTP crawl + Playwright
+  fallback for WAF/Cloudflare sites, contact-link discovery, placeholder filtering).
 - **Pipeline logic**: `src/core/opportunity_scanner.py` (orchestrator),
   `src/core/linkedin_scraper.py` (LinkedIn), `src/services/fit_evaluation_service.py`,
   `src/services/outreach_service.py`, `src/services/proposal_service.py`.

@@ -46,7 +46,8 @@ class ExportService:
         
         columns_order = [
             'name', 'category', 'address', 'phone', 'phone_valid',
-            'website', 'website_valid', 'rating', 'reviews', 'lead_score'
+            'website', 'website_valid', 'email', 'email_valid',
+            'rating', 'reviews', 'lead_score'
         ]
         
         columns_order = [col for col in columns_order if col in df.columns]

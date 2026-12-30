@@ -45,6 +45,7 @@ class PipelineConfig:
     sender_company: str = "Your Agency"
     service_offering: Optional[str] = None
     proposal_format: str = "docx"
+    enrich_emails: bool = False
     output_dir: str = "pipeline_output"
     min_fit_score: int = 40  # Only pursue leads above this score
 
@@ -100,6 +101,7 @@ class OpportunityScanner:
         google_maps_query: Optional[str] = None,
         linkedin_query: Optional[str] = None,
         headless: bool = False,
+        enrich_emails: bool = False,
     ) -> PipelineResult:
         """
         Run the complete lead-to-proposal pipeline.
@@ -108,6 +110,7 @@ class OpportunityScanner:
             google_maps_query: Google Maps search query (uses config if None)
             linkedin_query: LinkedIn search query (uses config if None)
             headless: Run browsers headless (visible recommended for Google Maps)
+            enrich_emails: If True, crawl each lead's website for a public email
 
         Returns:
             PipelineResult with all outputs
@@ -119,6 +122,7 @@ class OpportunityScanner:
         logger.info("OPPORTUNITY SCANNER - Pipeline run %s", self.job_id)
         logger.info("Google Maps query: %s", gm_query)
         logger.info("LinkedIn query: %s", li_query)
+        logger.info("Enrich emails: %s", enrich_emails)
         logger.info("=" * 60)
 
         # --- Step 1: Scrape leads ---
@@ -132,6 +136,7 @@ class OpportunityScanner:
             gm_results = gm_scraper.scrape(
                 query=gm_query,
                 max_results=self.config.google_maps_max_results,
+                enrich_emails=enrich_emails,
             )
             raw_leads.extend(gm_results)
             logger.info("Google Maps: %d leads scraped", len(gm_results))

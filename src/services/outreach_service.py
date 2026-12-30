@@ -23,6 +23,7 @@ class OutreachMessage:
     lead_location: str
     contact_name: Optional[str]
     contact_title: Optional[str]
+    email: Optional[str]
     subject: str
     body: str
     angle: str
@@ -41,6 +42,12 @@ class OutreachService:
     - general_partnership: Generic partnership
     """
 
+    GENERIC_LOCALS = {
+        "admin", "support", "info", "contact", "hello", "sales", "marketing",
+        "webmaster", "postmaster", "noreply", "no-reply", "billing", "help",
+        "service", "office", "team", "careers", "jobs",
+    }
+
     def __init__(self, sender_name: str = "Partnership Team", sender_company: str = "Your Agency"):
         self.sender_name = sender_name
         self.sender_company = sender_company
@@ -50,6 +57,7 @@ class OutreachService:
         lead: Dict[str, Any],
         fit_result,
         channel: str = "email",
+        email: Optional[str] = None,
     ) -> OutreachMessage:
         """
         Generate an outreach message for a lead.
@@ -58,6 +66,7 @@ class OutreachService:
             lead: Business data dict
             fit_result: FitResult from fit evaluation
             channel: "email", "linkedin", or "phone"
+            email: Enriched email address (optional)
 
         Returns:
             OutreachMessage with subject and body
@@ -71,6 +80,14 @@ class OutreachService:
         dm_title = fit_result.decision_maker_title
 
         salutation = dm_name if dm_name else "there"
+
+        # If we have an email, derive a first-name salutation and reference it.
+        email_first_name = None
+        if email:
+            local = email.split("@")[0]
+            email_first_name = local.split(".")[0].capitalize() if local else None
+            if email_first_name and email_first_name.lower() not in self.GENERIC_LOCALS:
+                salutation = email_first_name
 
         if angle == "website_gap":
             subject, body = self._website_gap_message(name, category, city, salutation, dm_title)
@@ -92,12 +109,17 @@ class OutreachService:
 
         subject = subject.replace("{lead_name}", name).replace("{city}", city)
 
+        # Add a direct contact line when we have an email
+        if email:
+            body += f"\n\nBest way to reach me: {email}"
+
         return OutreachMessage(
             lead_name=name,
             lead_category=category,
             lead_location=city,
             contact_name=dm_name,
             contact_title=dm_title,
+            email=email,
             subject=subject,
             body=body,
             angle=angle,
@@ -118,7 +140,8 @@ class OutreachService:
             name = lead.get("name", "")
             fit = fit_map.get(name)
             if fit:
-                messages.append(self.generate(lead, fit, channel=channel))
+                email = lead.get("email") or lead.get("email_address")
+                messages.append(self.generate(lead, fit, channel=channel, email=email))
 
         return messages
 
@@ -223,6 +246,7 @@ Best regards,
             "lead_location": message.lead_location,
             "contact_name": message.contact_name,
             "contact_title": message.contact_title,
+            "email": message.email,
             "subject": message.subject,
             "body": message.body,
             "angle": message.angle,

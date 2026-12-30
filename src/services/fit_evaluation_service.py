@@ -167,6 +167,13 @@ class FitEvaluationService:
             score += 5
             reasons.append("Has live website: may need optimization/services")
 
+        # --- Email presence (valuable for outreach) ---
+        email = lead.get("email", "N/A")
+        email_valid = lead.get("email_valid", False)
+        if email_valid and email and email != "N/A":
+            score += 5
+            reasons.append("Email found: direct outreach channel")
+
         # --- Base lead score from scraping ---
         lead_score = lead.get("lead_score", 0)
         if isinstance(lead_score, (int, float)):

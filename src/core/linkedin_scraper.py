@@ -14,7 +14,7 @@ from typing import Optional, List, Dict, Any
 from playwright.sync_api import sync_playwright, Page, Browser, Playwright, BrowserContext
 
 from src.utils.logger import get_logger
-from src.utils.helpers import add_random_delay, clean_text, extract_number_from_text
+from src.utils.helpers import add_random_delay, clean_text, extract_number_from_text, ensure_writable_temp_dir
 
 logger = get_logger(__name__)
 
@@ -69,6 +69,7 @@ class LinkedInScraper:
 
     def start(self) -> None:
         """Initialize and start the Playwright browser with stealth settings."""
+        ensure_writable_temp_dir()
         self.playwright = sync_playwright().start()
 
         launch_args = [

@@ -58,6 +58,46 @@ def _append_job_log(job: Dict[str, Any]) -> None:
         pass
 
 
+def _load_job_logs() -> List[Dict[str, Any]]:
+    """Load every persisted job record (one JSON object per line)."""
+    records: List[Dict[str, Any]] = []
+    if not os.path.exists(JOB_LOG_FILE):
+        return records
+    try:
+        with open(JOB_LOG_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    except OSError:
+        pass
+    return records
+
+
+def _find_job(job_id: str) -> Optional[Dict[str, Any]]:
+    """Return a job from memory, falling back to the persisted log (last state)."""
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+    if job is not None:
+        return job
+    found: Optional[Dict[str, Any]] = None
+    for record in _load_job_logs():
+        if record.get("id") == job_id:
+            found = record
+    return found
+
+
+def _resolve_output_dir(path: str) -> str:
+    """Resolve a relative output directory against the project root."""
+    if os.path.isabs(path):
+        return path
+    return os.path.join(PROJECT_ROOT, path)
+
+
 class ScrapeRequest(BaseModel):
     query: str = Field(..., description="Google Maps search query")
     max_results: int = Field(default=10, ge=1, le=500)
@@ -84,6 +124,7 @@ class ProposalRequest(BaseModel):
     sender_name: str = Field(default="Partnership Team")
     sender_company: str = Field(default="Your Agency")
     service_offering: Optional[str] = Field(default=None)
+    format: str = Field(default="docx", description="Proposal format: docx or pdf")
     output_dir: str = Field(default="proposals")
 
 
@@ -98,7 +139,8 @@ class PipelineRequest(BaseModel):
     sender_name: str = Field(default="Partnership Team")
     sender_company: str = Field(default="Your Agency")
     service_offering: Optional[str] = Field(default=None)
-    output_dir: str = Field(default="pipeline_output")
+    proposal_format: str = Field(default="docx", description="Proposal format: docx or pdf")
+    output_dir: str = Field(default="web/pipeline")
 
 
 # =====================================================================
@@ -167,13 +209,12 @@ async def start_scrape(req: ScrapeRequest, background_tasks: BackgroundTasks):
 
 @app.get("/api/scrape/{job_id}")
 async def get_scrape(job_id: str):
-    with JOBS_LOCK:
-        job = JOBS.get(job_id)
+    job = _find_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     results = job.get("results")
     csv_path = job.get("csv_path")
-    if (results is None or job.get("status") == "pending") and csv_path and os.path.exists(csv_path):
+    if (not results) and csv_path and os.path.exists(csv_path):
         import csv
         rows = []
         try:
@@ -197,9 +238,11 @@ async def get_scrape(job_id: str):
             pass
         results = rows
     response = {
-        "id": job["id"], "query": job["query"], "max_results": job["max_results"],
-        "headless": job["headless"], "slow_mo": job["slow_mo"], "status": job["status"],
-        "created_at": job["created_at"], "started_at": job.get("started_at"),
+        "id": job["id"], "type": job.get("type", "scrape"),
+        "query": job.get("query", ""), "max_results": job.get("max_results"),
+        "headless": job.get("headless"), "slow_mo": job.get("slow_mo"),
+        "status": job.get("status"),
+        "created_at": job.get("created_at"), "started_at": job.get("started_at"),
         "completed_at": job.get("completed_at"),
         "results_count": job.get("results_count", len(results) if results else 0),
         "error": job.get("error"),
@@ -212,8 +255,7 @@ async def get_scrape(job_id: str):
 
 @app.get("/api/download/{job_id}")
 async def download_csv(job_id: str):
-    with JOBS_LOCK:
-        job = JOBS.get(job_id)
+    job = _find_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     csv_path = job.get("csv_path")
@@ -226,16 +268,7 @@ async def download_csv(job_id: str):
 async def list_jobs():
     with JOBS_LOCK:
         jobs = list(JOBS.values())
-    persisted = []
-    if os.path.exists(JOB_LOG_FILE):
-        try:
-            with open(JOB_LOG_FILE, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line:
-                        persisted.append(json.loads(line))
-        except Exception:
-            pass
+    persisted = _load_job_logs()
     seen = {j["id"] for j in jobs}
     for p in persisted:
         if p["id"] not in seen:
@@ -249,12 +282,15 @@ async def list_jobs():
     for j in jobs:
         light.append({
             "id": j["id"],
-            "query": j.get("query") or j.get("google_maps_query") or "",
-            "status": j["status"],
+            "query": j.get("query") or j.get("google_maps_query") or j.get("linkedin_query") or "",
+            "google_maps_query": j.get("google_maps_query"),
+            "linkedin_query": j.get("linkedin_query"),
+            "status": j.get("status", "unknown"),
             "results_count": j.get("results_count", 0),
             "created_at": j.get("created_at"),
             "error": j.get("error"),
             "type": j.get("type", "scrape"),
+            "proposals_count": len(j.get("proposal_paths") or []),
         })
     return JSONResponse(light)
 
@@ -366,10 +402,14 @@ async def proposals_generate(req: ProposalRequest):
 
     fit_results = [_FitResult(r) for r in fit_results_raw]
 
+    fmt = (req.format or "docx").strip().lower()
+    if fmt not in ("docx", "pdf"):
+        raise HTTPException(status_code=400, detail="Invalid format. Use 'docx' or 'pdf'.")
+
     service = ProposalService(
         sender_name=req.sender_name,
         sender_company=req.sender_company,
-        output_dir=req.output_dir,
+        output_dir=_resolve_output_dir(req.output_dir),
     )
 
     pursue = [r for r in fit_results if r.verdict == "pursue"]
@@ -380,6 +420,7 @@ async def proposals_generate(req: ProposalRequest):
         leads=pursue_leads,
         fit_results=pursue,
         service_offering=req.service_offering,
+        format=fmt,
     )
 
     return JSONResponse({
@@ -409,7 +450,8 @@ def _run_pipeline(job_id: str, req_dict: Dict[str, Any]):
             sender_name=req_dict.get("sender_name", "Partnership Team"),
             sender_company=req_dict.get("sender_company", "Your Agency"),
             service_offering=req_dict.get("service_offering"),
-            output_dir=req_dict.get("output_dir", "pipeline_output"),
+            proposal_format=req_dict.get("proposal_format", "docx"),
+            output_dir=_resolve_output_dir(req_dict.get("output_dir", "web/pipeline")),
         )
         scanner = OpportunityScanner(config)
         result = scanner.run_pipeline(headless=req_dict.get("headless", False))
@@ -419,6 +461,7 @@ def _run_pipeline(job_id: str, req_dict: Dict[str, Any]):
             JOBS[job_id]["completed_at"] = datetime.now().isoformat()
             JOBS[job_id]["results"] = {
                 "summary": result.summary,
+                "leads": result.raw_leads,
                 "fit_results": [
                     {
                         "lead_name": r.lead_name,
@@ -471,6 +514,8 @@ async def pipeline_run(req: PipelineRequest, background_tasks: BackgroundTasks):
     job_id = str(uuid.uuid4())
     job_record = {
         "id": job_id, "type": "pipeline", "status": "pending",
+        "google_maps_query": req.google_maps_query,
+        "linkedin_query": req.linkedin_query,
         "created_at": datetime.now().isoformat(), "started_at": None,
         "completed_at": None, "results": {}, "results_count": 0,
         "csv_path": None, "json_path": None, "proposal_paths": [],
@@ -491,6 +536,7 @@ async def pipeline_run(req: PipelineRequest, background_tasks: BackgroundTasks):
         "sender_name": req.sender_name,
         "sender_company": req.sender_company,
         "service_offering": req.service_offering,
+        "proposal_format": req.proposal_format,
         "output_dir": req.output_dir,
     }
 
@@ -500,13 +546,15 @@ async def pipeline_run(req: PipelineRequest, background_tasks: BackgroundTasks):
 
 @app.get("/api/pipeline/{job_id}")
 async def pipeline_status(job_id: str):
-    with JOBS_LOCK:
-        job = JOBS.get(job_id)
+    job = _find_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     return JSONResponse({
         "id": job["id"],
-        "status": job["status"],
+        "type": job.get("type", "pipeline"),
+        "google_maps_query": job.get("google_maps_query"),
+        "linkedin_query": job.get("linkedin_query"),
+        "status": job.get("status"),
         "created_at": job.get("created_at"),
         "started_at": job.get("started_at"),
         "completed_at": job.get("completed_at"),
@@ -514,23 +562,29 @@ async def pipeline_status(job_id: str):
         "results_count": job.get("results_count", 0),
         "csv_path": job.get("csv_path"),
         "json_path": job.get("json_path"),
-        "proposal_paths": job.get("proposal_paths", []),
+        "proposal_paths": job.get("proposal_paths") or [],
+        "has_csv": bool(job.get("csv_path") and os.path.exists(job["csv_path"])),
         "error": job.get("error"),
     })
 
 
 @app.get("/api/download/proposal/{filename}")
 async def download_proposal(filename: str):
-    file_path = os.path.join(PROPOSALS_DIR, filename)
-    if not os.path.exists(file_path):
-        # Also check pipeline_output/proposals
-        alt = os.path.join(PIPELINE_DIR, "proposals", filename)
-        if os.path.exists(alt):
-            file_path = alt
-        else:
-            raise HTTPException(status_code=404, detail="Proposal file not found")
-    return FileResponse(
-        path=file_path,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        filename=filename,
-    )
+    safe_name = os.path.basename(filename)
+    candidates = [
+        os.path.join(PROPOSALS_DIR, safe_name),
+        os.path.join(PIPELINE_DIR, "proposals", safe_name),
+        os.path.join(PROJECT_ROOT, "pipeline_output", "proposals", safe_name),
+    ]
+    for file_path in candidates:
+        if os.path.exists(file_path):
+            is_pdf = safe_name.lower().endswith(".pdf")
+            return FileResponse(
+                path=file_path,
+                media_type=(
+                    "application/pdf" if is_pdf
+                    else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ),
+                filename=safe_name,
+            )
+    raise HTTPException(status_code=404, detail="Proposal file not found")

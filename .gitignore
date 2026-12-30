@@ -75,6 +75,7 @@ web/proposals/
 web/pipeline/
 web/__pycache__/
 web/.server_port
+.tmp/
 pipeline_output/
 proposals/
 

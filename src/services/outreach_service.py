@@ -34,7 +34,7 @@ class OutreachService:
     Generates personalized partnership outreach messages.
 
     Supports multiple angles based on fit evaluation:
-    - website_gap: Lead has no website — pitch web presence
+    - website_gap: Lead has no website, pitch web presence
     - website_basic: Basic website pitch
     - decision_maker_partnership: Direct to decision maker
     - hospitality_digital: For restaurants/cafes
@@ -132,7 +132,7 @@ class OutreachService:
 
 I was looking up {name} in {city} and noticed you don't have a live website yet. As a {category}, you're likely losing customers who search online before visiting.
 
-I help local businesses like {name} get online fast — a simple, mobile-friendly website that showcases your services, hours, and location, so customers can find and contact you easily.
+I help local businesses like {name} get online fast with a simple, mobile-friendly website that showcases your services, hours, and location, so customers can find and contact you easily.
 
 Would you be open to a 10-minute call this week to see what that could look like for {name}?
 
@@ -150,7 +150,7 @@ Best regards,
 
 I came across {name} while searching for {category} in {city}. You have a website, but I noticed a few opportunities to help it convert more local visitors into customers.
 
-I work with businesses in {city} to improve their online presence — from site speed and mobile experience to local search visibility — so you capture more of the demand already searching for {category}.
+I work with businesses in {city} to improve their online presence, from site speed and mobile experience to local search visibility, so you capture more of the demand already searching for {category}.
 
 Would you be open to a brief conversation about this?
 
@@ -185,9 +185,9 @@ Best regards,
         subject = f"More diners for {name} in {city}"
         body = f"""Hi {salutation},
 
-I was looking up great places to eat in {city} and found {name}. As a {category}, you likely rely on foot traffic and word-of-mouth — but many diners now discover and choose restaurants online first.
+I was looking up great places to eat in {city} and found {name}. As a {category}, you likely rely on foot traffic and word-of-mouth, but many diners now discover and choose restaurants online first.
 
-I help hospitality businesses in {city} improve their online presence so they show up when people search for places to eat — from online listings and reviews to a simple booking-friendly website.
+I help hospitality businesses in {city} improve their online presence so they show up when people search for places to eat, from online listings and reviews to a simple booking-friendly website.
 
 Would you be open to a quick chat about bringing more diners through {name}'s doors?
 
@@ -203,7 +203,7 @@ Best regards,
         subject = f"Partnership idea for {name}"
         body = f"""Hi {salutation},
 
-I came across {name} — a {category} in {city} — and thought there could be a valuable partnership between our businesses.
+I came across {name}, a {category} in {city}, and thought there could be a valuable partnership between our businesses.
 
 At {self.sender_company}, we work with local businesses like yours to help them reach more customers and grow. I'd love to learn more about what you're working on and see if there's a fit.
 

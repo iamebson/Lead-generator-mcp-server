@@ -84,7 +84,7 @@ class GoogleMapsScraper:
             
         except Exception as e:
             logger.error(f"Error during scraping: {e}", exc_info=True)
-            return results  # Return partial results if any
+            raise
         finally:
             self.browser_manager.close()
     

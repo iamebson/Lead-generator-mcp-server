@@ -9,7 +9,6 @@ import random
 from typing import Dict, List, Optional, Callable
 from urllib.parse import urlparse, parse_qs
 
-import requests
 from tqdm import tqdm
 
 from src.utils.constants import SELECTORS, EXTRACTION_CONFIG
@@ -90,26 +89,69 @@ class DataExtractorV3:
             return "N/A"
     
     def _extract_rating(self) -> str:
-        """Extract business rating."""
+        """Extract the business rating from the place summary header.
+
+        Google Maps sometimes renders an empty placeholder element with
+        aria-label ``" stars"`` before the real rating element, so reading
+        only the first matching node drops the rating intermittently (which
+        in turn changes the lead score between runs). Prefer the summary
+        header and only accept labels that contain a rating number.
+        """
         try:
-            rating_element = self.page.query_selector(SELECTORS['rating'])
-            if rating_element:
-                rating_text = rating_element.get_attribute('aria-label')
-                rating = extract_rating_from_label(rating_text)
-                if rating:
-                    return rating
+            header_selectors = [
+                '.F7nice [role="img"][aria-label*="star"]',
+                '.F7nice [aria-label*="star"]',
+                'span.ceNzKf[aria-label*="star"]',
+                'span.MW4etd',
+            ]
+            for selector in header_selectors:
+                for element in self.page.query_selector_all(selector):
+                    aria = element.get_attribute('aria-label') or ''
+                    text = element.inner_text() or ''
+                    for candidate in (aria, text):
+                        rating = extract_rating_from_label(candidate)
+                        if rating:
+                            return rating
+
+            # Fallback: accept a label that is purely "N stars", avoiding
+            # review histogram rows such as "5 stars, 119 reviews".
+            for element in self.page.query_selector_all('[aria-label*="stars"], [aria-label*="star"]'):
+                aria = (element.get_attribute('aria-label') or '').strip()
+                if re.match(r'^\d+(?:[.,]\d+)?\s*stars?$', aria, re.IGNORECASE):
+                    rating = extract_rating_from_label(aria)
+                    if rating:
+                        return rating
+
+            # Last resort: visible summary text, e.g. "4.6\n(168)".
+            header = self.page.query_selector('.F7nice')
+            if header:
+                text = header.inner_text() or ''
+                match = re.search(r'(\d+(?:[.,]\d+)?)', text)
+                if match:
+                    return match.group(1).replace(',', '.')
         except Exception as e:
             logger.debug(f"Failed to extract rating: {e}")
         return "N/A"
     
     def _extract_reviews(self) -> str:
-        """Extract number of reviews."""
+        """Extract the review count from the place summary header."""
         try:
-            reviews_element = self.page.query_selector(SELECTORS['reviews'])
-            if reviews_element:
-                span_element = reviews_element.query_selector('span')
-                reviews_text = span_element.inner_text() if span_element else reviews_element.inner_text()
-                reviews = extract_number_from_text(reviews_text)
+            for selector in ('.F7nice [aria-label*="review"]', '.F7nice [role="img"][aria-label*="review"]'):
+                for element in self.page.query_selector_all(selector):
+                    aria = element.get_attribute('aria-label') or ''
+                    match = re.search(r'([\d,]+)\s+reviews?\b', aria, re.IGNORECASE)
+                    if match:
+                        return match.group(1).replace(',', '')
+
+            for element in self.page.query_selector_all('[aria-label*="reviews"]'):
+                aria = (element.get_attribute('aria-label') or '').strip()
+                match = re.match(r'^([\d,]+)\s+reviews?$', aria, re.IGNORECASE)
+                if match:
+                    return match.group(1).replace(',', '')
+
+            for element in self.page.query_selector_all(SELECTORS['reviews']):
+                text = element.inner_text() or ''
+                reviews = extract_number_from_text(text)
                 if reviews:
                     return reviews
         except Exception as e:
@@ -121,7 +163,8 @@ class DataExtractorV3:
         try:
             address_element = self.page.query_selector(SELECTORS['address'])
             if address_element:
-                return address_element.get_attribute('aria-label').replace('Address: ', '')
+                label = address_element.get_attribute('aria-label') or ''
+                return clean_text(label.replace('Address: ', ''))
         except Exception as e:
             logger.debug(f"Failed to extract address: {e}")
         return "N/A"
@@ -131,25 +174,44 @@ class DataExtractorV3:
         try:
             phone_element = self.page.query_selector(SELECTORS['phone'])
             if phone_element:
-                return phone_element.get_attribute('aria-label').replace('Phone: ', '')
+                label = phone_element.get_attribute('aria-label') or ''
+                return clean_text(label.replace('Phone: ', ''))
         except Exception as e:
             logger.debug(f"Failed to extract phone: {e}")
         return "N/A"
     
     def _extract_website(self) -> str:
-        """Extract business website URL."""
+        """Extract and normalize the business website URL.
+
+        Google Maps exposes the website as a Google redirect (``/url?q=...``)
+        whose aria-label may be only the bare domain with a trailing space.
+        Prefer the real URL from the redirect target and normalize it so
+        validation and scoring receive a clean ``https://`` URL.
+        """
         try:
-            website_element = self.page.query_selector(SELECTORS['website'])
-            if website_element:
-                website = website_element.get_attribute('aria-label').replace('Website: ', '')
-                href = website_element.get_attribute('href')
-                
-                if href and "google.com/url" in href:
-                    website_match = re.search(r'q=([^&]+)', href)
-                    if website_match:
-                        website = requests.utils.unquote(website_match.group(1))
-                
-                return website
+            for website_element in self.page.query_selector_all(SELECTORS['website']):
+                href = (website_element.get_attribute('href') or '').strip()
+                label = (website_element.get_attribute('aria-label') or '').strip()
+                url = ''
+
+                if href:
+                    if 'google.com/url' in href or href.startswith('/url?'):
+                        query = parse_qs(urlparse(href).query)
+                        if query.get('q'):
+                            url = query['q'][0]
+                    elif href.startswith(('http://', 'https://')) and 'google.com' not in href:
+                        url = href
+
+                if not url and label:
+                    url = re.sub(r'^Website:\s*', '', label, flags=re.IGNORECASE).strip()
+
+                if url:
+                    url = url.strip()
+                    if ' ' in url:
+                        continue
+                    if not url.startswith(('http://', 'https://')):
+                        url = 'https://' + url
+                    return url
         except Exception as e:
             logger.debug(f"Failed to extract website: {e}")
         return "N/A"

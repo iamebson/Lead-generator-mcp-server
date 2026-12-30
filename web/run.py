@@ -10,8 +10,8 @@ Usage:
 """
 
 import socket
-import sys
 import os
+import webbrowser
 
 import uvicorn
 from app import app
@@ -50,5 +50,13 @@ if __name__ == "__main__":
     except OSError:
         pass
 
-    print(f"Lead Generator web UI starting on http://127.0.0.1:{port}")
+    url = f"http://127.0.0.1:{port}"
+    print(f"Lead Generator web UI starting on {url}")
+
+    # Open the browser automatically once the server is ready.
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+
     uvicorn.run(app, host="127.0.0.1", port=port)

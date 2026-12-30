@@ -1,5 +1,8 @@
-# Lead Generator — Handoff / Project State
+# Lead Generator - Handoff / Project State
 
+**Updated 2026-12-31: Extraction consistency fixes (rating/review parsing, website URL extraction + validation), PDF proposal option (fpdf2), and em dashes removed from all generated copy, UI strings, and docs.**
+**Updated 2026-12-31: Fixed visible-mode scrapes silently returning 0 results (Playwright temp dir EPERM → project `.tmp` fallback; scrape errors now surface instead of being swallowed; accurate zero-result UI messages).**
+**Updated 2026-12-31: Redesigned the web UI as a workbench (sidebar nav, 4-step flow, SVG icon system, sender profile, master–detail Run history) and fixed historical-run viewing/persistence in the backend.**
 **Updated 2026-12-30: Added Explee-style pipeline (LinkedIn scraping, ICP fit evaluation, outreach generation, proposal generation, opportunity scanner agent) + web API endpoints + MCP tools.**
 
 A Google Maps business lead generator (Python + Playwright) exposed two ways:
@@ -12,7 +15,7 @@ Local root: `C:\Users\ogunr\Documents\Default Workspace\Lead-generator-mcp-serve
 
 > **Maintenance rule:** This file is the source of truth for handoff. Whenever code,
 > config, behavior, run instructions, or limitations change, update this document in
-> the same change (new section entry or edit the relevant one). Keep it accurate —
+> the same change (new section entry or edit the relevant one). Keep it accurate -
 > an outdated HANDOFF.md is worse than none.
 
 ---
@@ -24,19 +27,19 @@ Local root: `C:\Users\ogunr\Documents\Default Workspace\Lead-generator-mcp-serve
 - **Stack**: Python 3.8+, Playwright (Chromium), pandas, phonenumbers, tqdm,
   and the `mcp` package for an MCP server.
 - **Original structure**:
-  - `src/cli.py` — CLI entry (argparse).
-  - `src/core/scraper.py` — `GoogleMapsScraper` orchestrator (`scrape()`, `scrape_and_export()`).
-  - `src/services/` — browser, extraction, validation, scoring, export, state services.
-  - `src/utils/` — constants (selectors/UA/config), logger (stderr for MCP STDIO), helpers.
-  - `src/startup_india/` — separate "Startup India" scraping workflow (unused by the web UI).
-  - `mcp_server/` — FastMCP server (`server.py`) exposing tool `scrape_google_maps`
+  - `src/cli.py` - CLI entry (argparse).
+  - `src/core/scraper.py` - `GoogleMapsScraper` orchestrator (`scrape()`, `scrape_and_export()`).
+  - `src/services/` - browser, extraction, validation, scoring, export, state services.
+  - `src/utils/` - constants (selectors/UA/config), logger (stderr for MCP STDIO), helpers.
+  - `src/startup_india/` - separate "Startup India" scraping workflow (unused by the web UI).
+  - `mcp_server/` - FastMCP server (`server.py`) exposing tool `scrape_google_maps`
     (STDIO transport only).
-  - `main.py` — runs the CLI.
+  - `main.py` - runs the CLI.
   - `check_state_logic.py`, tests in `src/tests/`.
 - **Original `requirements.txt`**: heavily pinned old versions (greenlet 3.2.0, numpy
   2.2.4, pandas 2.2.3, mcp 1.6.0, etc.) that have **no wheels for Python 3.15**.
 - **Original README claims** `src/scraper.py`, `src/mcp-server.py`, and an MCP server
-  on `http://localhost:8080` — **these are wrong**; the real files are `src/core/scraper.py`
+  on `http://localhost:8080` - **these are wrong**; the real files are `src/core/scraper.py`
   and `mcp_server/server.py`, and the MCP transport is STDIO (no HTTP).
 
 ### Environment reality (important for handoff)
@@ -62,6 +65,21 @@ Local root: `C:\Users\ogunr\Documents\Default Workspace\Lead-generator-mcp-serve
 - Geolocation permission + en-US locale set at context creation.
 - Note: **headless is still blocked by Google Maps bot detection** (results feed never
   appears even with stealth). Use **visible mode** for reliable results.
+- **Playwright temp fix (2026-12-31)**: `start()` calls `ensure_writable_temp_dir()`
+  before launching. When the process TEMP folder rejects `mkdtemp` (EPERM, e.g. server
+  launched from a restricted shell), TEMP/TMP fall back to a project-local `.tmp/`
+  directory (gitignored). Same call added to `LinkedInScraper.start()`. This fixes
+  "BrowserType.launch: EPERM ... playwright-artifacts-XXXXXX" that made API scrapes
+  silently return 0 results.
+
+### `src/core/scraper.py` - error propagation (2026-12-31)
+- `scrape()` now **re-raises** exceptions instead of swallowing them and returning `[]`.
+  `web/app.py::_run_scrape` records the real error on the job (`status=failed`), and the
+  UI shows it. Previously the job showed `completed / error=None / 0 results` and the UI
+  guessed "headless mode" even when visible mode was used.
+- UI zero-result messaging now checks `job.headless`: visible-mode empty results say the
+  query returned no businesses (not a headless warning).
+- `src/utils/helpers.py` gained `ensure_writable_temp_dir()`.
 
 ### `src/utils/constants.py` (edited)
 - Base URL changed `google.co.in` → `google.com`.
@@ -80,32 +98,111 @@ Local root: `C:\Users\ogunr\Documents\Default Workspace\Lead-generator-mcp-serve
   - Parses international (`+`) numbers region-free.
   - For local numbers, tries `default_country_code` **then falls back to `NG`**.
   - Fixes Lagos numbers (e.g. `0912 598 4938` → `+234 912 598 4938`, valid=True).
-- Website validation logic unchanged (HEAD→GET→no-SSL fallback).
+- `validate_website` (2026-12-31): strips/normalizes the URL, uses browser-like
+  headers, and treats HTTP 401/403/429 as a reachable site (blocking bots is not
+  "no website"). HEAD → GET → no-SSL GET fallbacks kept. Before this fix every
+  scraped domain failed validation because extracted values were domain-only with
+  a trailing space (e.g. `"kpmg.com "`).
 
-### `web/app.py` (created — web backend, FastAPI)
-- Runs scrapes in background threads; in-memory job store `JOBS`.
-- **Persistence**: appends every job to `web/logs/jobs.jsonl` (pending + completed).
+### Extraction fixes (2026-12-31) - `extraction_service_v3.py`, `helpers.py`
+- **Rating varied between runs / missing while reviews present**: Google Maps
+  renders an empty placeholder `<span aria-label=" stars">` before the real
+  rating span. `_extract_rating` used the first selector match, so it sometimes
+  read the empty placeholder and returned `N/A` (rating bonus +10 lost, so the
+  same business scored differently between runs). It now reads the summary
+  header (`.F7nice` rating span, `span.ceNzKf`, `span.MW4etd`), skips
+  non-numeric labels, and only falls back to labels that are purely `N stars`
+  (avoids review-histogram rows like `"5 stars, 119 reviews"`).
+- **Reviews**: now read from the header aria-label (`"168 reviews"`) first, with
+  the old button selector only as a fallback. Header counts like `1,414` are
+  normalized to `1414`.
+- **Websites tagged as none**: `_extract_website` now prefers the real target
+  URL from Google's `/url?q=...` redirect href, strips `Website:` and trailing
+  whitespace, and prepends `https://` when needed. `normalize_url` also strips.
+  Previously only the aria-label text (`"kpmg.com "`) was kept, which failed
+  validation, so Fit treated every lead as having no valid website. Sites that
+  genuinely have no website (e.g. Dasod and Co) still return `N/A`.
+- **Address/phone** extraction now trims whitespace.
+- `extract_rating_from_label` accepts integer ratings (`4 stars`), comma decimals
+  (`4,6`), and `N.N stars` labels.
+
+### PDF proposals (2026-12-31) - `proposal_service.py`
+- `ProposalService.generate(..., format="docx"|"pdf")` and
+  `generate_batch(..., format=...)`. PDF rendering uses `fpdf2` with the base-14
+  fonts only (no embedded fonts): output is typically ~3.7 KB and mirrors the
+  DOCX sections (intro, reasons, services, scope, timeline table, investment,
+  next steps, contact, signature). `_pdf_safe` maps any remaining em/en dash,
+  curly quotes and other non-latin-1 characters to ASCII-safe equivalents.
+- `fpdf2` added to `requirements_relaxed.txt` (installs Pillow + fonttools as
+  transitive deps). If missing, requesting PDF raises a clear install hint.
+- Wired through: `POST /api/proposals/generate` (`format` field),
+  `POST /api/pipeline/run` (`proposal_format`), `GET /api/download/proposal/{file}`
+  (sets `application/pdf` vs docx media type), MCP `generate_proposals(format)`
+  and `run_opportunity_scanner(proposal_format)`, `PipelineConfig.proposal_format`,
+  and the UI format selects (Outreach footer, Proposals empty state/card,
+  Pipeline form). `proposal_format` defaults to `docx` everywhere for compatibility.
+
+### Em dash removal (2026-12-31)
+- Policy: no em dash (`U+2014`) in generated outreach, fit reasons, proposals,
+  PDFs, UI copy, or project docs. Replaced with colons, commas, periods, or
+  hyphens as grammar requires. `esc()` output is not transformed; sources were
+  edited directly. Any legacy text in already-saved runs/proposals keeps its old
+  characters until regenerated.
+
+### `web/app.py` (created - web backend, FastAPI)
+- Runs scrapes in background threads; in-memory job store `JOBS`, plus persisted log `web/logs/jobs.jsonl`.
+- **Persistence / historical runs**: `_load_job_logs()` + `_find_job()` (memory first, then the
+  persisted log keeping the last record) back `GET /api/scrape/{id}`, `GET /api/download/{id}`
+  and `GET /api/pipeline/{id}`, so past runs remain viewable/downloadable after a restart.
+  `GET /api/scrape/{id}` also rebuilds results from the job CSV when the record has none.
 - `GET /api/jobs` merges in-memory + log and **dedupes by job id (keeps last)** so a
-  job isn't shown twice (was: a "pending 0" + "completed N" duplicate after restart).
-- `GET /api/scrape/{id}` falls back to the log and **rebuilds results from the job's
-  CSV** (for jobs that existed before a restart), converting booleans/numbers properly.
-- `POST /api/scrape` accepts `query`, `max_results` (default 10), `headless` (default
-  False/visible), `slow_mo`. `GET /api/download/{id}` serves the CSV.
+  job isn't shown twice. It now returns `type` (`scrape`/`pipeline`), `google_maps_query`,
+  `linkedin_query`, `proposals_count` for the history list.
+- Pipeline job records now store `google_maps_query`, `linkedin_query`, and the raw
+  `leads` inside `results` (needed to reopen a pipeline run in the workspace).
+- **Output dirs**: relative `output_dir` values (proposals / pipeline) are resolved
+  against the project root via `_resolve_output_dir()`, so paths work regardless of the
+  server's working directory. `GET /api/download/proposal/{filename}` uses the basename
+  and searches `web/proposals/`, `web/pipeline/proposals/`, and `pipeline_output/proposals/`.
 - Runs via uvicorn on `127.0.0.1` with a dynamically allocated port (default 8000, falls back to next free port).
 
-### `web/static/index.html` (created — single-page UI, redesigned)
-- Modern dark UI: header + status pill, sticky controls, stats bar (total/avg score/
-  phone-valid/with-website), filterable results table (score bar, valid/invalid badges),
-  job history with per-job **👁 View** and **⬇ Download CSV** buttons, active-job
-  highlight, loading/empty/error states, responsive layout.
+### `web/static/index.html` (rewritten - workbench UI)
+- Design system: warm-stone background, white cards, deep pine primary, semantic
+  amber/red/blue states; serif display titles + sans UI; inline SVG symbol sprite
+  (17 icons, no emoji), reduced-motion support, accessible focus rings and labels.
+- Shell: sticky sidebar (workbench groups + sender profile footer) and a persistent
+  4-step flow bar (**Source → Fit → Outreach → Proposals**) that reflects data state
+  and allows jumping between steps. Views: Leads, Pipeline, Fit evaluation, Outreach,
+  Proposals, Run history.
+- Flow continuity: leads selection → fit evaluation (editable ICP criteria, re-run) →
+  outreach generation (email/LinkedIn/phone, copy, regenerate) → `.docx` proposals →
+  history. Sender profile (localStorage) reused across outreach, proposals, pipeline.
+  Workspace state persists in `sessionStorage`.
+- **Run history**: master–detail layout. Selecting any scrape/pipeline run loads its full
+  results (results table or pipeline summary + fit table + outreach drafts + proposals),
+  with Download CSV / Download proposal and **Continue actions** ("Evaluate fit" for a
+  scrape run, "Open in workspace" for a pipeline run). Running jobs auto-refresh.
+- Responsive down to 390px (no horizontal overflow); tables scroll inside their wrappers.
+- Verified with an automated Playwright run: 42/42 UI checks (navigation, history detail,
+  fit→outreach→proposals flow, downloads, settings, reload persistence, no page/console errors)
+  and a layout audit at 1400/1024/768/390px across all views.
 
-### `web/run.py` (created — entry point)
-Finds a free TCP port dynamically (preferred 8000, scans upward if taken) and runs uvicorn on it. The chosen port is written to `web/.server_port` and printed at startup.
+### `web/run.py` (created - entry point)
+Finds a free TCP port dynamically (preferred 8000, scans upward if taken),
+opens the browser automatically, writes the chosen port to
+`web/.server_port`, and runs uvicorn in the foreground.
 
-### `start_web.bat` (created — one-click launcher)
-- Creates `myenv` **only if missing**; installs deps **only once** (marker
-  `myenv\.launcher_ready`); then starts the server and opens the browser.
-- Repeat launches skip setup and just start the server.
+### `start.py` (created - one-click Python launcher)
+Creates the venv (if missing), installs dependencies (first time only),
+installs Playwright Chromium, then starts `web/run.py`. Runs in the foreground
+with `pause` on every exit path so the console window stays open and errors
+are visible instead of flashing closed.
+
+### `start_web.bat` (created - one-click Windows launcher)
+Delegates to `start.py`. Runs in the foreground with `pause` on exit so the
+console window stays open. Uses dynamic port allocation - never conflicts
+with an already-in-use port. Repeat launches skip setup and just start the
+server.
 
 ### `requirements_relaxed.txt` (created)
 Unpinned list of the packages from `requirements.txt`, for Python 3.15 installs.
@@ -117,24 +214,24 @@ Unpinned list of the packages from `requirements.txt`, for Python 3.15 installs.
 - `start_web.bat` one-click launcher.
 - `requirements_relaxed.txt`.
 - **Explee-style pipeline** (new files, §3b):
-  - `src/core/linkedin_scraper.py` — LinkedIn company/people scraper (Playwright + stealth).
-  - `src/services/fit_evaluation_service.py` — ICP-based lead qualification (fit score 0–100, verdict pursue/monitor/skip).
-  - `src/services/outreach_service.py` — Personalized partnership outreach message generation (email/LinkedIn/phone).
-  - `src/services/proposal_service.py` — Partnership proposal .docx generation (python-docx).
-  - `src/core/opportunity_scanner.py` — Orchestrator agent: scrape → evaluate → outreach → propose → export.
-  - `mcp_server/tools/scraping.py` — Extended with 6 new MCP tools: scrape_linkedin_companies, evaluate_lead_fit, generate_outreach, generate_proposals, run_opportunity_scanner.
-  - `web/app.py` — Extended with /api/fit/evaluate, /api/outreach/generate, /api/proposals/generate, /api/pipeline/run, /api/pipeline/{id}, /api/download/proposal/{file}.
+  - `src/core/linkedin_scraper.py` - LinkedIn company/people scraper (Playwright + stealth).
+  - `src/services/fit_evaluation_service.py` - ICP-based lead qualification (fit score 0–100, verdict pursue/monitor/skip).
+  - `src/services/outreach_service.py` - Personalized partnership outreach message generation (email/LinkedIn/phone).
+  - `src/services/proposal_service.py` - Partnership proposal .docx and lightweight PDF generation (python-docx, fpdf2).
+  - `src/core/opportunity_scanner.py` - Orchestrator agent: scrape → evaluate → outreach → propose → export.
+  - `mcp_server/tools/scraping.py` - Extended with 6 new MCP tools: scrape_linkedin_companies, evaluate_lead_fit, generate_outreach, generate_proposals, run_opportunity_scanner.
+  - `web/app.py` - Extended with /api/fit/evaluate, /api/outreach/generate, /api/proposals/generate, /api/pipeline/run, /api/pipeline/{id}, /api/download/proposal/{file}.
 - (All changes to original files are fixes listed in §2, not rewrites of behavior.)
 
 ## 4. What was NOT used / left as-is
-- `src/startup_india/` — separate Startup India workflow; not wired into the web UI.
+- `src/startup_india/` - separate Startup India workflow; not wired into the web UI.
   Leave alone unless needed.
-- `src/tests/*` — original tests; not run in this workflow.
-- `check_state_logic.py` — utility script; untouched.
+- `src/tests/*` - original tests; not run in this workflow.
+- `check_state_logic.py` - utility script; untouched.
 - The MCP server (`mcp_server/`) still exists and works via STDIO, but **the web UI
   is the intended interface now**. The MCP server has no persistent logs (logs to
-  stderr only) — if MCP matters, add file logging there separately.
-- `requirements.txt` (original pinned) — still present but **do not use** on Python 3.15;
+  stderr only) - if MCP matters, add file logging there separately.
+- `requirements.txt` (original pinned) - still present but **do not use** on Python 3.15;
   use `requirements_relaxed.txt`.
 
 ---
@@ -142,33 +239,35 @@ Unpinned list of the packages from `requirements.txt`, for Python 3.15 installs.
 ## 5. How to run
 
 ### Web UI (recommended)
-Double-click **`start_web.bat`** (creates venv/deps once, then just runs).
+Double-click **`start_web.bat`** (delegates to `start.py`, which creates venv/deps once, then just runs).
 Or manually:
 ```
 cd Lead-generator-mcp-server
+myenv\Scripts\python.exe start.py
+# or directly:
 myenv\Scripts\python.exe web/run.py
 ```
 Open the URL shown in the console (default http://127.0.0.1:8000, but the port
-is chosen dynamically if that port is taken — the actual port is written to
+is chosen dynamically if that port is taken - the actual port is written to
 `web/.server_port` and printed at startup). Use **visible** mode (headless
-checkbox unchecked) — headless is blocked by Google Maps.
+checkbox unchecked) - headless is blocked by Google Maps.
 
-The web UI now has **6 tabs** covering the full pipeline:
-
-| Tab | Purpose |
-|-----|---------|
-| 🔍 Leads | Google Maps scraping (existing) — view, filter, download CSV |
-| 🤖 Pipeline Agent | Run the full scrape → evaluate → outreach → propose pipeline |
-| 📊 Fit Evaluation | ICP fit scores, verdicts, outreach angles for all leads |
-| ✉️ Outreach | Personalized messages with copy-to-button |
-| 📄 Proposals | Generated `.docx` partnership proposals with download |
-| 📋 Job History | All scrape + pipeline jobs with status |
+The web UI is a **workbench** with a sidebar and a 4-step flow bar
+(**Source → Fit → Outreach → Proposals**). Views: Leads, Pipeline,
+Fit evaluation, Outreach, Proposals, Run history. History is master–detail:
+selecting any past run shows its full results and continue actions. The sender
+profile (name/company/service offering) is edited from the sidebar footer;
+workspace progress persists in `sessionStorage`.
 
 Pipeline endpoints:
-- `POST /api/pipeline/run` — Full pipeline: scrape → evaluate → outreach → propose
-- `GET /api/pipeline/{id}` — Pipeline job status + detail view
-- `GET /api/download/proposal/{file}` — Download a generated `.docx` proposal
-- `POST /api/fit/evaluate`, `POST /api/outreach/generate`, `POST /api/proposals/generate` — Standalone steps
+- `POST /api/pipeline/run` - Full pipeline: scrape → evaluate → outreach → propose
+- `GET /api/pipeline/{id}` - Pipeline job status + detail view
+- `GET /api/download/proposal/{file}` - Download a generated `.docx` or `.pdf` proposal
+- `POST /api/fit/evaluate`, `POST /api/outreach/generate`, `POST /api/proposals/generate` - Standalone steps
+
+Proposal format is selectable (`docx` default, or `pdf`) in the Outreach footer,
+Proposals view, and Pipeline form; the API takes `format` (proposals) or
+`proposal_format` (pipeline), and MCP tools take `format` / `proposal_format`.
 
 ### CLI (original)
 ```
@@ -206,20 +305,47 @@ print(result.summary)
 - Prior runs: dentists (5), coffee shops (4), plumbers (3) all captured to CSV.
 - Jobs persist to `web/logs/jobs.jsonl`; CSVs in `web/jobs/`.
 - Max-results default lowered to 10 for speed (cap 500).
+- Web UI (verified 2026-12-31 with Playwright): all views navigate; persisted
+  scrape runs open from history after a server restart; 10-lead restaurants run →
+  fit (8 pursue / 2 monitor) → 8 outreach drafts → 8 `.docx` or `.pdf` proposals (download 200);
+  42/42 UI checks passed; no page/console errors; no overflow at 1400/1024/768/390px.
+- Visible-mode scrape via API (server launched from restricted shell, 2026-12-31):
+  "big five accounting firms in lagos", 3 leads returned in ~20s; UI scrape form with
+  max=2 returned 2 rows, success progress message, CSV link, run visible in history.
+  Server error log is captured at `web/logs/server.out.log` (runtime, gitignored).
+- Extraction consistency (2026-12-31): two live passes over 4 places returned identical
+  ratings (4.8, 4.6, 4.4, 5.0) and review counts; normalized websites
+  (`https://stransact.com/`, `http://www.kpmg.com/ng`, `http://www.crowe.ng/`) all
+  validated True. A fresh API scrape of 3 results returned all ratings/reviews and
+  3/3 websites valid.
+- PDF proposals (2026-12-31): generated PDF is ~3.7 KB (vs ~36 KB DOCX), starts with
+  `%PDF-`, download returns `application/pdf`; API `format=pdf|docx`, invalid format
+  rejected with 400; pipeline scanner with `proposal_format="pdf"` wrote a `.pdf`.
+- UI (2026-12-31): selected PDF in the Outreach footer → 8 `.pdf` cards → download 3.8 KB;
+  switched to DOCX and regenerated → `.docx`; format persisted after reload; no em
+  dash in Fit, Outreach, Proposals, or served HTML; no page/console errors.
 
 ## 7. Known limitations / gotchas (handoff notes)
 - **Google Maps bot detection**: headless returns empty shell. Use visible mode.
   For reliable headless/scale, consider an LLM browser agent (browser-use/Stagehand)
-  with a persistent logged-in profile + residential proxy — bigger upgrade.
+  with a persistent logged-in profile + residential proxy - bigger upgrade.
 - Selectors can still drift if Google redesigns; they're role/aria-based now (more
   stable than before).
-- `rating` may be "N/A" for some listings (Google layout varies).
+- `rating` may legitimately be "N/A" when a listing truly has no rating; extraction now
+  ignores the empty `aria-label=" stars"` placeholder that previously caused random misses.
 - Scraping Google Maps / LinkedIn is ToS-restricted; keep volume low and educational.
-  LinkedIn specifically has active legal/enforcement risk — prefer official APIs.
+  LinkedIn specifically has active legal/enforcement risk - prefer official APIs.
 - **Pipeline proposals use placeholder contact info** (email/phone in proposal_service.py)
-  — update these with real details before sending to leads.
+  - update these with real details before sending to leads.
 - `proposal_service.py` requires `python-docx` and `lxml` (installed via
-  `requirements_relaxed.txt`).
+  `requirements_relaxed.txt`); PDF output additionally requires `fpdf2` (also listed,
+  pulls in Pillow and fonttools).
+- **Old saved runs keep old flags**: runs scraped before the 2026-12-31 extraction fixes
+  still store `website_valid=False` and sometimes missing ratings; re-scrape to refresh.
+  The same applies to old outreach/proposal files for em dashes.
+- **Em dash policy**: generated outreach, fit reasons, PDFs, proposal text, UI copy and
+  docs must not use `U+2014`. PDF rendering defensively maps it (and other non-latin-1
+  characters) to ASCII-safe equivalents.
 - Python 3.15: always install via `requirements_relaxed.txt`, not `requirements.txt`.
 - PowerShell: don't rely on `activate`; call `myenv\Scripts\python.exe` directly.
 
@@ -231,10 +357,10 @@ print(result.summary)
   `src/services/outreach_service.py`, `src/services/proposal_service.py`.
 - Config/selectors: `src/utils/constants.py`.
 - Phone validation: `src/services/validation_service.py`.
-- Web: `web/app.py`, `web/static/index.html` (6-tab comprehensive UI), `web/run.py`.
+- Web: `web/app.py`, `web/static/index.html` (workbench UI: sidebar + flow stepper + history), `web/run.py`.
 - Launcher: `start_web.bat`.
 - Runtime data: `web/jobs/` (CSV), `web/logs/jobs.jsonl` (job log),
-  `web/proposals/` (generated .docx), `web/pipeline/` (pipeline output).
+  `web/proposals/` (generated .docx / .pdf), `web/pipeline/` (pipeline output).
 
 ---
 
@@ -243,11 +369,11 @@ print(result.summary)
 Treat `HANDOFF.md` as living documentation. On ANY change, update it in the same
 commit/edit. When a change lands, update at least:
 
-- **§2/§3** — if a file was changed/added/removed: describe what and why (bugfix vs feature).
-- **§6** — if verified behavior changed: re-run a quick scrape and update counts/results.
-- **§7** — if new limitations/gotchas appeared (or old ones resolved).
-- **§5** — if run commands or defaults changed (e.g. default max_results, headless default, port).
-- **§8** — if files moved/added/renamed.
+- **§2/§3** - if a file was changed/added/removed: describe what and why (bugfix vs feature).
+- **§6** - if verified behavior changed: re-run a quick scrape and update counts/results.
+- **§7** - if new limitations/gotchas appeared (or old ones resolved).
+- **§5** - if run commands or defaults changed (e.g. default max_results, headless default, port).
+- **§8** - if files moved/added/renamed.
 - Add a dated note at the top if the change is significant (e.g. "Updated 2026-12-30: fixed phone validation for NG").
 
 Rule of thumb: if another AI reading only this file would be misled about the current

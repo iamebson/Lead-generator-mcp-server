@@ -20,7 +20,7 @@ from src.utils.constants import (
     HTTP_HEADERS,
     SCROLL_CONFIG,
 )
-from src.utils.helpers import add_random_delay, encode_search_query
+from src.utils.helpers import add_random_delay, encode_search_query, ensure_writable_temp_dir
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -47,6 +47,8 @@ class BrowserManager:
 
     def start(self) -> None:
         """Initialize and start the Playwright browser with stealth settings."""
+        temp_dir = ensure_writable_temp_dir()
+        logger.debug("Playwright temp directory: %s", temp_dir)
         self.playwright = sync_playwright().start()
 
         launch_args = [

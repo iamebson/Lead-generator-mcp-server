@@ -162,10 +162,10 @@ class FitEvaluationService:
 
         if self.icp.prefer_no_website and no_website:
             score += 20
-            reasons.append("No valid website — prime web/digital services target")
+            reasons.append("No valid website: prime web/digital services target")
         elif website_valid:
             score += 5
-            reasons.append("Has live website — may need optimization/services")
+            reasons.append("Has live website: may need optimization/services")
 
         # --- Base lead score from scraping ---
         lead_score = lead.get("lead_score", 0)
@@ -201,7 +201,7 @@ class FitEvaluationService:
                     reasons.append("Established with many reviews")
                 elif rv < 10:
                     score += 5
-                    reasons.append("New business — may need marketing help")
+                reasons.append("New business: may need marketing help")
             except (ValueError, TypeError):
                 pass
 
@@ -297,13 +297,13 @@ class FitEvaluationService:
     ) -> str:
         """Suggest the best outreach angle for this lead."""
         if no_website and lead_score >= 60:
-            return "website_gap"  # No website — pitch web presence
+            return "website_gap"  # No website, pitch web presence
         if no_website:
-            return "website_basic"  # No website — basic web presence pitch
+            return "website_basic"  # No website, basic web presence pitch
         if has_dm and lead_score >= 50:
-            return "decision_maker_partnership"  # Has DM — direct partnership
+            return "decision_maker_partnership"  # Has DM, direct partnership
         if "restaurant" in category or "cafe" in category:
-            return "hospitality_digital"  # Hospitality — digital ordering/presence
+            return "hospitality_digital"  # Hospitality, digital ordering/presence
         return "general_partnership"  # Generic partnership outreach
 
     def get_pursue_leads(self, results: List[FitResult]) -> List[FitResult]:

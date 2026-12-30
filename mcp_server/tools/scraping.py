@@ -340,9 +340,10 @@ def register_scraping_tools(mcp) -> None:
                                  sender_name: str = "Partnership Team",
                                  sender_company: str = "Your Agency",
                                  service_offering: str = None,
+                                 format: str = "docx",
                                  output_dir: str = "proposals") -> str:
         """
-        Generate partnership proposal documents (.docx) for qualified leads.
+        Generate partnership proposal documents (.docx or .pdf) for qualified leads.
 
         Args:
             leads_json: JSON string of lead data
@@ -350,11 +351,16 @@ def register_scraping_tools(mcp) -> None:
             sender_name: Your name
             sender_company: Your company name
             service_offering: Description of services offered
-            output_dir: Directory to save .docx files
+            format: Proposal format, "docx" (Word) or "pdf"
+            output_dir: Directory to save proposal files
 
         Returns:
             str: JSON string with paths to generated proposal files
         """
+        fmt = (format or "docx").strip().lower()
+        if fmt not in ("docx", "pdf"):
+            return json.dumps({"success": False, "error": "Invalid format. Use 'docx' or 'pdf'."})
+
         src_path = os.path.join(project_root, 'src')
         if src_path not in sys.path:
             sys.path.insert(0, src_path)
@@ -400,6 +406,7 @@ def register_scraping_tools(mcp) -> None:
             leads=pursue_leads,
             fit_results=pursue,
             service_offering=service_offering,
+            format=fmt,
         )
 
         return json.dumps({
@@ -424,6 +431,7 @@ def register_scraping_tools(mcp) -> None:
                                       sender_name: str = "Partnership Team",
                                       sender_company: str = "Your Agency",
                                       service_offering: str = None,
+                                      proposal_format: str = "docx",
                                       output_dir: str = "pipeline_output") -> str:
         """
         Run the full lead-to-proposal pipeline (Opportunity Scanner agent).
@@ -442,11 +450,16 @@ def register_scraping_tools(mcp) -> None:
             sender_name: Your name
             sender_company: Your company name
             service_offering: Description of services offered
+            proposal_format: Proposal format, "docx" (Word) or "pdf"
             output_dir: Output directory for results
 
         Returns:
             str: JSON string with pipeline results
         """
+        fmt = (proposal_format or "docx").strip().lower()
+        if fmt not in ("docx", "pdf"):
+            return json.dumps({"success": False, "error": "Invalid proposal_format. Use 'docx' or 'pdf'."})
+
         src_path = os.path.join(project_root, 'src')
         if src_path not in sys.path:
             sys.path.insert(0, src_path)
@@ -470,6 +483,7 @@ def register_scraping_tools(mcp) -> None:
             sender_name=sender_name,
             sender_company=sender_company,
             service_offering=service_offering,
+            proposal_format=fmt,
             output_dir=output_dir,
         )
 

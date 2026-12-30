@@ -1,200 +1,281 @@
-# 🎯 Lead Generator MCP Server
+# 🎯 Lead Generator - Pipeline & Partnership Agent
 
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.15+](https://img.shields.io/badge/python-3.15+-blue.svg)](https://www.python.org/downloads/)
 [![Playwright](https://img.shields.io/badge/playwright-1.51.0-brightgreen.svg)](https://playwright.dev/)
 [![MCP](https://img.shields.io/badge/MCP-1.6.0-orange.svg)](https://modelcontextprotocol.io/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.46.2-green.svg)](https://fastapi.tiangolo.com/)
 
-A powerful **Model Context Protocol (MCP) server** and standalone scraper for automated business lead generation from Google Maps. Extract, validate, and score business data to identify high-quality leads for B2B sales, marketing, and outreach campaigns.
+A full-stack **lead generation and partnership pipeline** that scrapes business leads from Google Maps and LinkedIn, evaluates each lead against your Ideal Customer Profile (ICP), generates personalized outreach messages, and creates partnership proposals - all from a single web interface.
+
+This is an Explee-style "contract agent": it scans opportunities, evaluates your fit, and prepares proposals worth pursuing.
+
+---
 
 ## 📋 Table of Contents
 
 - [Features](#-features)
-- [How It Works](#-how-it-works)
+- [Architecture](#-architecture)
 - [Installation](#-installation)
 - [Usage](#-usage)
-  - [Standalone Scraper](#1-standalone-scraper-cli)
-  - [MCP Server](#2-mcp-server-mode)
+  - [Web UI (Recommended)](#web-ui-recommended)
+  - [CLI (Original)](#cli-original)
+  - [MCP Server](#mcp-server)
+  - [Direct Python (Pipeline Agent)](#direct-python-pipeline-agent)
+- [Pipeline Flow](#-pipeline-flow)
 - [Configuration](#-configuration)
 - [Output Format](#-output-format)
 - [Lead Scoring Algorithm](#-lead-scoring-algorithm)
-- [Architecture](#-architecture)
-- [Anti-Detection Features](#-anti-detection-features)
+- [ICP Fit Evaluation](#-icp-fit-evaluation)
+- [Anti-Detection & Limitations](#-anti-detection--limitations)
 - [Contributing](#-contributing)
 - [License](#-license)
-- [Disclaimer](#%EF%B8%8F-disclaimer)
+- [Disclaimer](#-disclaimer)
+
+---
 
 ## ✨ Features
 
-- 🔍 **Automated Google Maps Scraping** - Extract business data from search queries
-- 🤖 **MCP Server Integration** - Expose scraping functionality via Model Context Protocol
-- 📊 **Intelligent Lead Scoring** - Rate businesses based on website presence, reviews, and ratings
-- ✅ **Data Validation** - Verify phone numbers and website URLs
-- 🌐 **International Phone Formatting** - Standardize phone numbers using Google's libphonenumber
-- 🎭 **Anti-Detection Mechanisms** - User-agent rotation, random delays, human-like behavior
-- 📈 **Progress Tracking** - Real-time progress bars with tqdm
-- 💾 **CSV Export** - Structured data output sorted by lead quality
-- 🔄 **Error Recovery** - Robust error handling with automatic retries
+| Feature | Description |
+|---------|-------------|
+| 🔍 **Google Maps Scraping** | Extract business data (name, category, address, phone, website, rating, reviews) with validation and scoring |
+| 🔗 **LinkedIn Scraping** | Scrape company profiles from LinkedIn search results |
+| 📊 **Intelligent Lead Scoring** | Rate businesses 0–100 based on website presence, reviews, and ratings |
+| 🎯 **ICP Fit Evaluation** | Evaluate leads against your Ideal Customer Profile - verdicts: pursue / monitor / skip |
+| ✉️ **Outreach Generation** | Personalized partnership messages (email / LinkedIn / phone) with multiple angles |
+| 📄 **Proposal Generation** | Professional partnership proposals tailored to each qualified lead, as Word `.docx` or lightweight PDF |
+| 🤖 **Pipeline Agent** | Orchestrates the full flow: scrape → evaluate → outreach → propose → export |
+| 🌐 **Web UI** | Workbench interface with sidebar navigation and a 4-step flow (Source → Fit → Outreach → Proposals), plus master–detail Run history |
+| 🔌 **MCP Server** | Expose all tools via Model Context Protocol (STDIO transport) |
+| 🎭 **Anti-Detection** | Stealth JS, user-agent rotation, human-like delays, cookie consent handling |
+| 🔄 **Resume Support** | Scraping sessions persist state and can be resumed after interruption |
 
-## 🎯 How It Works
+---
+
+## 🏗️ Architecture
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐     ┌──────────────┐
-│   Search    │────>│ Scroll &     │────>│  Extract    │────>│  Validate &  │
-│   Query     │     │ Load Results │     │  Data       │     │  Score Leads │
-└─────────────┘     └──────────────┘     └─────────────┘     └──────────────┘
-                                                                      │
-                                                                      ▼
-                                                               ┌──────────────┐
-                                                               │ Export CSV   │
-                                                               └──────────────┘
+Lead-generator-mcp-server/
+├── web/
+│   ├── run.py                    # Web UI entry point (dynamic port, auto browser open)
+│   ├── app.py                    # FastAPI backend + API endpoints
+│   ├── static/index.html         # Workbench UI (sidebar nav + flow stepper + run history)
+│   ├── jobs/                     # Scraped CSVs (runtime, gitignored)
+│   ├── logs/                     # Job history log (runtime, gitignored)
+│   ├── proposals/                # Generated .docx / .pdf proposals (runtime, gitignored)
+│   └── pipeline/                 # Pipeline output (runtime, gitignored)
+├── src/
+│   ├── cli.py                    # CLI entry point (argparse)
+│   ├── core/
+│   │   ├── scraper.py            # GoogleMapsScraper orchestrator
+│   │   ├── linkedin_scraper.py   # LinkedIn company/people scraper
+│   │   └── opportunity_scanner.py# Pipeline agent orchestrator
+│   ├── services/
+│   │   ├── browser_service.py    # Playwright browser + stealth
+│   │   ├── extraction_service_v3.py
+│   │   ├── validation_service.py # Phone + website validation
+│   │   ├── scoring_service.py    # Lead quality scoring 0-100
+│   │   ├── fit_evaluation_service.py  # ICP fit evaluation
+│   │   ├── outreach_service.py   # Outreach message generation
+│   │   ├── proposal_service.py   # .docx and lightweight PDF proposal generation
+│   │   ├── export_service.py     # CSV/JSON export
+│   │   └── state_service.py      # Scraping session state + resume
+│   ├── models/
+│   │   └── business.py           # Business data model
+│   ├── utils/
+│   │   ├── constants.py          # Selectors, user agents, scoring config
+│   │   └── helpers.py            # Text cleaning, URL normalization
+│   └── startup_india/            # Separate Startup India workflow (unused by web UI)
+├── mcp_server/
+│   ├── server.py                 # MCP server (STDIO transport)
+│   ├── config.py                 # MCP server configuration
+│   ├── tools/
+│   │   └── scraping.py           # MCP tools (Google Maps + LinkedIn + pipeline)
+│   └── logger.py                 # MCP-safe stderr logging
+├── myenv/                        # Virtual environment (gitignored)
+├── requirements_relaxed.txt      # Unpinned deps for Python 3.15
+├── requirements.txt              # Original pinned requirements (do not use on 3.15)
+├── HANDOFF.md                    # Project state documentation (living doc)
+├── start_web.bat                 # One-click Windows launcher (delegates to start.py)
+├── start.py                      # One-click Python launcher (venv, deps, server, browser)
+└── README.md                     # This file
 ```
 
-1. **Search**: Navigate to Google Maps with your query
-2. **Scroll**: Dynamically load results by scrolling (handles infinite scroll)
-3. **Extract**: Click each business listing and scrape details
-4. **Validate**: Verify phone numbers and websites
-5. **Score**: Calculate lead quality score (0-100)
-6. **Export**: Save to CSV sorted by lead score
+---
 
 ## 🚀 Installation
 
 ### Prerequisites
 
-- Python 3.8 or higher
-- pip (Python package manager)
+- **Python 3.15.2** (or newer)
+- **pip** (Python package manager)
+- **Windows** (tested on Windows; `start_web.bat` is Windows-specific)
 
 ### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/4darsh-Dev/Lead-generator-mcp-server.git
+git clone https://github.com/YOUR_USERNAME/Lead-generator-mcp-server.git
 cd Lead-generator-mcp-server
 ```
 
-### Step 2: Create Virtual Environment
+### Step 2: One-Click Launch (Windows)
 
-```bash
-# Create virtual environment
-python -m venv myenv
+Double-click **`start_web.bat`** (or run `start.py` directly). This will:
 
-# Activate virtual environment
-# On Linux/macOS:
-source myenv/bin/activate
+1. Create the virtual environment (`myenv/`) only if missing
+2. Install dependencies only on the first run
+3. Start the FastAPI web server on a **dynamically allocated port** (default 8000, falls back if taken)
+4. Open your browser automatically to the correct URL
 
-# On Windows:
-myenv\Scripts\activate
+The console window stays open while the server runs. Press any key or Ctrl+C to stop.
+
+If you prefer to run manually:
+```powershell
+myenv\Scripts\python.exe start.py
 ```
 
-### Step 3: Install Dependencies
+### Step 2: Manual Launch
 
-```bash
-# Install Python packages
-pip install -r requirements.txt
+```powershell
+# Navigate to the project directory
+cd Lead-generator-mcp-server
 
-# Install Playwright browsers (required)
-playwright install chromium
+# Option A: One-click launcher (creates venv, installs deps, starts server, opens browser)
+myenv\Scripts\python.exe start.py
+
+# Option B: Start the web UI directly (venv must already exist)
+myenv\Scripts\python.exe web/run.py
 ```
+
+Open the URL shown in the console (default `http://127.0.0.1:8000`, but the port is chosen dynamically if that port is taken).
+
+> **Note:** PowerShell execution policy may block `activate` scripts. Call `myenv\Scripts\python.exe` directly instead of using `activate`.
+
+### Dependencies
+
+Install via `requirements_relaxed.txt` (unpinned, compatible with Python 3.15):
+
+```powershell
+myenv\Scripts\python.exe -m pip install -r requirements_relaxed.txt
+myenv\Scripts\python.exe -m playwright install chromium
+```
+
+Additional runtime deps installed automatically: `python-docx`, `fpdf2` (PDF proposals), `lxml`.
+
+---
 
 ## 📖 Usage
 
-### 1. Standalone Scraper (CLI)
+### Web UI (Recommended)
 
-#### Basic Usage
+The web UI is a workbench with a left sidebar and a persistent 4-step flow bar
+(**Source → Fit → Outreach → Proposals**). Each step hands its data to the next:
 
-```bash
-python src/scraper.py --query "coffee shops in Seattle" --max-results 50
+| View | Purpose |
+|------|---------|
+| **Leads** | Google Maps scraping - select leads, inspect contacts and scores, download CSV |
+| **Pipeline** | Run the full scan → fit → outreach → proposal flow in one pass |
+| **Fit evaluation** | ICP fit scores, verdicts, angles, reasons; edit ICP criteria and re-run |
+| **Outreach** | Personalized drafts for pursue leads, with copy buttons and channel choice |
+| **Proposals** | Prepared `.docx` or `.pdf` partnership proposals with download; choose the format before generating or regenerating |
+| **Run history** | Master–detail list of every scrape and pipeline run; open any past run to view its full results, download outputs, or continue it into the workspace |
+
+The **sender profile** (name, company, service offering) is edited from the
+sidebar footer and reused in outreach, proposals, and pipeline runs. Workspace
+progress is kept in the browser session (`sessionStorage`), so a refresh does
+not lose the current flow.
+
+**Pipeline form fields:**
+- Google Maps query (e.g. `"restaurants in Lagos"`)
+- LinkedIn query (e.g. `"CEO restaurant Lagos"`)
+- Max results for each source
+- Visible browser toggle (leave on - Google Maps blocks headless)
+
+### CLI (Original)
+
+```powershell
+myenv\Scripts\python.exe src/cli.py --query "coffee shops in Seattle" --max-results 20
+myenv\Scripts\python.exe src/cli.py --query "beauty salons in London" --max-results 100 --visible
 ```
 
-#### Advanced Options
+> Headless mode is **blocked by Google Maps bot detection** - always use visible mode (`--visible`) for reliable results.
 
-```bash
-# Visible browser mode (for debugging)
-python src/scraper.py --query "beauty salons in London" --max-results 100 --visible
+### MCP Server (STDIO)
 
-# Custom output filename
-python src/scraper.py --query "restaurants in New York" --max-results 200 --output ny_restaurants.csv
-
-# Complete example
-python src/scraper.py \
-  --query "plumbers in Boston" \
-  --max-results 150 \
-  --output boston_plumbers_2026.csv \
-  --visible
+```powershell
+myenv\Scripts\python.exe mcp_server/server.py
 ```
 
-#### Command Line Arguments
+Exposes 6 MCP tools:
+- `scrape_google_maps(query, max_results)`
+- `scrape_linkedin_companies(query, max_results, linkedin_email, linkedin_password)`
+- `evaluate_lead_fit(leads_json, icp_json)`
+- `generate_outreach(leads_json, fit_results_json, channel, sender_name, sender_company)`
+- `generate_proposals(leads_json, fit_results_json, sender_name, sender_company, service_offering, output_dir)`
+- `run_opportunity_scanner(...)` - full pipeline in one call
 
-| Argument | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `--query` | string | ✅ Yes | - | Search query (e.g., "dentists in Chicago") |
-| `--max-results` | integer | ❌ No | 100 | Maximum number of businesses to scrape |
-| `--output` | string | ❌ No | `business_leads_{timestamp}.csv` | Output CSV filename |
-| `--visible` | flag | ❌ No | False | Run browser in visible mode (headless=False) |
-
-#### Example Queries
-
-```bash
-# Target businesses without websites (good for web dev services)
-python src/scraper.py --query "yoga studios in Austin"
-
-# B2B lead generation
-python src/scraper.py --query "software companies in San Francisco" --max-results 300
-
-# Local service businesses
-python src/scraper.py --query "HVAC contractors in Phoenix" --max-results 150
-
-# International search
-python src/scraper.py --query "cafes in Mumbai" --max-results 100
-```
-
-### 2. MCP Server Mode
-
-Run as an MCP server to integrate with AI assistants and automation tools:
-
-```bash
-python src/mcp-server.py
-```
-
-The server will start on `http://localhost:8080` and expose the `scrape_google_maps` tool.
-
-#### MCP Tool Usage
+### Direct Python (Pipeline Agent)
 
 ```python
-# Example MCP tool call
-result = scrape_google_maps(
-    query="digital marketing agencies in Toronto",
-    max_results=50
-)
-# Returns: List of validated business data dictionaries
+from src.core.opportunity_scanner import OpportunityScanner, PipelineConfig, ICPProfile
+
+scanner = OpportunityScanner(PipelineConfig(
+    google_maps_query="restaurants in Lagos",
+    linkedin_query="CEO restaurant Lagos",
+    sender_name="Your Name",
+    sender_company="Your Agency",
+    service_offering="Digital presence & website development for local businesses",
+))
+result = scanner.run_pipeline(headless=False)
+print(result.summary)
 ```
+
+---
+
+## 🔄 Pipeline Flow
+
+```
+┌─────────────┐    ┌──────────────────┐    ┌─────────────────┐    ┌──────────────────┐
+│   Scrape    │───>│   ICP Fit Eval   │───>│   Outreach      │───>│   Proposals      │
+│ Google Maps │    │  (pursue/monitor│    │  (personalized   │    │ (docx or pdf)    │
+│   LinkedIn  │    │   /skip verdict) │    │   messages)     │    │                  │
+└─────────────┘    └──────────────────┘    └─────────────────┘    └──────────────────┘
+       │                                                │                  │
+       ▼                                                ▼                  ▼
+   CSV/JSON                                      Copy to clipboard   Download file
+```
+
+1. **Scan** - Scrape leads from Google Maps and/or LinkedIn
+2. **Evaluate** - Each lead scored against your ICP (industry, location, size, website gap, rating, decision-maker presence)
+3. **Outreach** - Personalized messages generated for "pursue" leads (website gap, decision-maker partnership, hospitality digital, general angles)
+4. **Propose** - `.docx` or `.pdf` partnership proposals created for each qualified lead
+5. **Export** - CSV + JSON summary with fit scores, verdicts, and proposal paths
+
+---
 
 ## ⚙️ Configuration
 
-### Headless Mode
+### ICP Profile (`ICPProfile`)
+
+Customize who you want to target:
 
 ```python
-# In your code
-scraper = GoogleMapsScraper(headless=True)  # Invisible (faster)
-scraper = GoogleMapsScraper(headless=False)  # Visible (debugging)
+icp = ICPProfile(
+    target_industries=["cafe", "restaurant", "law", "accounting", "clinic"],
+    target_locations=["lagos", "nigeria"],
+    min_lead_score=40,
+    prefer_no_website=True,       # Businesses without websites are prime targets
+    min_rating=4.0,               # Minimum Google Maps rating
+)
 ```
 
-### Slow Motion (for debugging)
+### Sender Info
 
-```python
-# Add delays between actions (milliseconds)
-scraper = GoogleMapsScraper(headless=False, slow_mo=100)
-```
+Update `sender_name`, `sender_company`, and `service_offering` in the Pipeline Agent form or in `ProposalService`/`OutreachService` before sending to real leads.
 
-### User Agents
+> **Note:** Proposals currently use placeholder contact info (email/phone in `src/services/proposal_service.py`). Update these with real details before sending.
 
-User agents are rotated automatically from the `USER_AGENTS` list in `scraper.py`. You can add more:
-
-```python
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36...",
-    # Add your custom user agents here
-]
-```
+---
 
 ## 📊 Output Format
 
@@ -212,14 +293,14 @@ USER_AGENTS = [
 | `rating` | float | Google Maps rating (0-5 stars) |
 | `reviews` | integer | Number of reviews |
 | `lead_score` | integer | Calculated lead quality score (0-100) |
+| `fit_score` | integer | ICP fit score (0-100) |
+| `verdict` | string | pursue / monitor / skip |
+| `outreach_angle` | string | Suggested outreach angle |
+| `contact_name` | string | Decision-maker name (from LinkedIn) |
+| `contact_title` | string | Decision-maker title |
+| `source` | string | google_maps / linkedin |
 
-### Example Output
-
-```csv
-name,category,address,phone,phone_valid,website,website_valid,rating,reviews,lead_score
-"Joe's Coffee Shop","Coffee shop","123 Main St, Seattle, WA","+1 206-555-0123",True,"N/A",False,4.8,342,85
-"Brew & Bean","Café","456 Pike St, Seattle, WA","+1 206-555-0456",True,"https://brewbean.com",True,4.5,128,70
-```
+---
 
 ## 🎯 Lead Scoring Algorithm
 
@@ -233,73 +314,92 @@ Businesses are scored from **0-100** based on:
 | **Low Reviews (<10)** | New business, needs marketing | +10 |
 | **Many Reviews (>100)** | Established, has resources | +5 |
 
-**Base Score**: 50 points  
-**Max Score**: 100 points
+**Base Score:** 50 points  
+**Max Score:** 100 points
 
-Leads are **automatically sorted** by score (highest first) in the CSV output.
+Leads are automatically sorted by score (highest first).
 
-## 🏗️ Architecture
+---
 
-```
-Lead-generator-mcp-server/
-├── src/
-│   ├── scraper.py           # Core scraping logic
-│   ├── mcp-server.py        # MCP server wrapper
-│   └── __init__.py
-├── myenv/                   # Virtual environment
-├── requirements.txt         # Python dependencies
-├── LICENSE                  # MIT License
-└── README.md               # Documentation
-```
+## 🎯 ICP Fit Evaluation
 
-### Key Components
+Fit evaluation adds a second layer on top of the lead score:
 
-- **`GoogleMapsScraper` Class**: Main scraper with browser automation
-- **`scrape_google_maps()` Tool**: MCP-exposed function
-- **Playwright**: Browser automation framework
-- **Pandas**: Data manipulation and CSV export
-- **phonenumbers**: Phone validation (Google's libphonenumber)
-- **tqdm**: Progress bars
+| Factor | Points |
+|--------|--------|
+| **Industry match** (target list) | +25 |
+| **Excluded industry** | -40 |
+| **Location match** | +20 |
+| **Company size fit** | +10 |
+| **No valid website** (web services target) | +20 |
+| **Has live website** | +5 |
+| **High lead score (≥40)** | +15 |
+| **Low lead score (<40)** | -10 |
+| **Good rating (≥ min_rating)** | +10 |
+| **Decision-maker found on LinkedIn** | +15 |
 
-## 🎭 Anti-Detection Features
+**Verdicts:**
+- **Pursue** (≥70) - Generate outreach + proposal
+- **Monitor** (40–69) - Track for later
+- **Skip** (<40) - Not worth pursuing
 
-1. **User-Agent Rotation**: Random user agents per session
-2. **Human-Like Delays**: Random 1-3 second pauses
-3. **Realistic Headers**: Accept-Language, Accept headers
-4. **Slow Motion**: Configurable delays between actions
-5. **Scroll Behavior**: Smooth scrolling like humans
-6. **Error Recovery**: Graceful handling of detection
+---
+
+## 🌐 Web API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Serve the workbench web UI |
+| `/api/scrape` | POST | Google Maps scrape job |
+| `/api/scrape/{id}` | GET | Scrape job status + results |
+| `/api/download/{id}` | GET | Download scraped CSV |
+| `/api/jobs` | GET | List all jobs (scrape + pipeline) |
+| `/api/fit/evaluate` | POST | ICP fit evaluation on leads |
+| `/api/outreach/generate` | POST | Generate outreach messages |
+| `/api/proposals/generate` | POST | Generate proposals (`format`: `docx` default, or `pdf`) |
+| `/api/pipeline/run` | POST | Full pipeline agent |
+| `/api/pipeline/{id}` | GET | Pipeline job status + detail |
+| `/api/download/proposal/{file}` | GET | Download a proposal (`.docx` or `.pdf`) |
+
+---
+
+## 🎭 Anti-Detection & Limitations
+
+### Anti-Detection Features
+1. **Stealth JS** - Hides `navigator.webdriver`, overrides plugins/languages
+2. **User-Agent Rotation** - Random user agents per session
+3. **Human-Like Delays** - Random 1–3 second pauses between actions
+4. **Cookie Consent Handling** - Auto-accepts/rejects Google Maps dialogs
+5. **Realistic Headers** - Accept-Language, Accept headers
+
+### Important Limitations
+
+- **Google Maps blocks headless mode** - Always use visible mode (`headless=False`) for reliable results
+- **LinkedIn scraping has legal/enforcement risk** - LinkedIn actively enforces against scraping. Prefer the official LinkedIn API for production use. Keep volume low and educational.
+- **Selectors can drift** - Google/LinkedIn may redesign their HTML; role/aria-based selectors are more stable but not permanent
+- **Python 3.15** - Use `requirements_relaxed.txt`, not the pinned `requirements.txt` (original pins lack wheels for 3.15)
+- **Proposals use placeholder contact info** - Update email/phone in `proposal_service.py` before sending to real leads
+- **PDF proposals need `fpdf2`** - Listed in `requirements_relaxed.txt`; PDFs use core fonts only and are typically a few KB
+- **Old saved runs keep old flags** - Rating and `website_valid` fixes apply to new scrapes; re-scrape earlier runs to refresh their scores and website tags
+- **Scraping is ToS-restricted** - Keep volume low, respect rate limits, comply with GDPR/CCPA
+
+---
 
 ## 🛠️ Troubleshooting
 
-### Common Issues
+**Issue**: No results returned (0 leads)  
+**Solution**: Use visible mode (headless checkbox unchecked). Google Maps blocks headless browsing.
+
+**Issue**: Port already in use  
+**Solution**: The server automatically finds a free port. The chosen port is printed in the console and written to `web/.server_port`.
 
 **Issue**: `playwright._impl._errors.Error: Executable doesn't exist`  
-**Solution**: Run `playwright install chromium`
+**Solution**: Run `myenv\Scripts\python.exe -m playwright install chromium`
 
-**Issue**: No results found  
-**Solution**: 
-- Try running with `--visible` flag to debug
-- Check if Google Maps changed their HTML structure
-- Verify your internet connection
+**Issue**: PowerShell `activate` script blocked  
+**Solution**: Call `myenv\Scripts\python.exe` directly instead of using `activate`.
 
-**Issue**: ImportError for logging/argparse  
-**Solution**: Add these imports to `scraper.py`:
-```python
-import logging
-import argparse
-import random
-import time
-import re
-import requests
-import pandas as pd
-import phonenumbers
-```
-
-**Issue**: Script hangs during scrolling  
-**Solution**: 
-- Reduce `--max-results` value
-- Check `max_attempts` in `scroll_results()` method
+---
 
 ## 🤝 Contributing
 
@@ -313,22 +413,23 @@ Contributions are welcome! Please follow these steps:
 
 ### Development Setup
 
-```bash
+```powershell
 # Clone your fork
 git clone https://github.com/YOUR_USERNAME/Lead-generator-mcp-server.git
 cd Lead-generator-mcp-server
 
 # Create virtual environment
 python -m venv myenv
-source myenv/bin/activate  # or myenv\Scripts\activate on Windows
 
-# Install dev dependencies
-pip install -r requirements.txt
-playwright install chromium
+# Install dependencies
+myenv\Scripts\python.exe -m pip install -r requirements_relaxed.txt
+myenv\Scripts\python.exe -m playwright install chromium
 
-# Run tests (if available)
-pytest tests/
+# Run the web UI
+myenv\Scripts\python.exe web/run.py
 ```
+
+---
 
 ## 📄 License
 
@@ -336,23 +437,26 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 Copyright (c) 2025 ADARSH MAURYA
 
+---
+
 ## ⚠️ Disclaimer
 
 This tool is for **educational and research purposes only**. When using this scraper:
 
-- ✅ Respect Google Maps Terms of Service
+- ✅ Respect Google Maps / LinkedIn Terms of Service
 - ✅ Implement rate limiting (don't scrape too fast)
 - ✅ Use responsibly for legitimate business purposes
 - ✅ Comply with GDPR, CCPA, and data protection laws
 - ❌ Don't use for spam or unsolicited marketing
-- ❌ Don't overload Google's servers
+- ❌ Don't overload Google's or LinkedIn's servers
 
 **The authors are not responsible for misuse of this tool.**
 
+---
+
 ## 📞 Contact & Support
 
-- **Author**: ADARSH MAURYA
-- **GitHub**: [@4darsh-Dev](https://github.com/4darsh-Dev)
+- **Original Author**: ADARSH MAURYA - [@4darsh-Dev](https://github.com/4darsh-Dev)
 - **Repository**: [Lead-generator-mcp-server](https://github.com/4darsh-Dev/Lead-generator-mcp-server)
 
 ### Issues & Bugs

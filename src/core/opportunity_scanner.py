@@ -9,7 +9,7 @@ Orchestrates the full lead-to-partnership pipeline:
 5. Generate partnership proposals (.docx)
 6. Export results (CSV + JSON summary)
 
-This is the "contract agent" — it scans opportunities, evaluates fit, and
+This is the "contract agent": it scans opportunities, evaluates fit, and
 prepares proposals worth pursuing, Explee-style.
 """
 
@@ -44,6 +44,7 @@ class PipelineConfig:
     sender_name: str = "Partnership Team"
     sender_company: str = "Your Agency"
     service_offering: Optional[str] = None
+    proposal_format: str = "docx"
     output_dir: str = "pipeline_output"
     min_fit_score: int = 40  # Only pursue leads above this score
 
@@ -115,7 +116,7 @@ class OpportunityScanner:
         li_query = linkedin_query or self.config.linkedin_query
 
         logger.info("=" * 60)
-        logger.info("OPPORTUNITY SCANNER — Pipeline run %s", self.job_id)
+        logger.info("OPPORTUNITY SCANNER - Pipeline run %s", self.job_id)
         logger.info("Google Maps query: %s", gm_query)
         logger.info("LinkedIn query: %s", li_query)
         logger.info("=" * 60)
@@ -209,6 +210,7 @@ class OpportunityScanner:
                 fit_results=pursue_results,
                 outreach_messages=outreach_dicts,
                 service_offering=self.config.service_offering,
+                format=self.config.proposal_format,
             )
             logger.info("Generated %d proposals", len(proposal_paths))
 
@@ -280,6 +282,7 @@ class OpportunityScanner:
                 fit_results=pursue_results,
                 outreach_messages=outreach_dicts,
                 service_offering=self.config.service_offering,
+                format=self.config.proposal_format,
             )
 
         summary = self.fit_service.get_summary(fit_results)

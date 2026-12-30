@@ -3,1206 +3,2167 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lead Generator — Pipeline & Partnership Agent</title>
+<title>Lead Generator - Partnership workbench</title>
 <style>
   :root {
-    --bg: #0b1220;
-    --bg-soft: #0f172a;
-    --card: #151f33;
-    --card-2: #1b2740;
-    --input: #0e1626;
-    --text: #e6ecf5;
-    --muted: #8b9ab3;
-    --muted-2: #6b7a93;
-    --primary: #38bdf8;
-    --primary-2: #0ea5e9;
-    --accent: #22d3ee;
-    --success: #34d399;
-    --success-soft: rgba(52,211,153,.14);
-    --warning: #fbbf24;
-    --danger: #f87171;
-    --danger-soft: rgba(248,113,113,.14);
-    --border: #22314a;
+    --bg: #F4F2ED;
+    --surface: #FFFFFF;
+    --surface-sunk: #FAF8F4;
+    --ink: #1D1F1C;
+    --ink-2: #3C423D;
+    --muted: #6C726B;
+    --faint: #9AA098;
+    --line: #E5E2DA;
+    --line-strong: #CFCBC0;
+    --primary: #24594A;
+    --primary-hover: #1B463A;
+    --primary-ink: #16332A;
+    --primary-soft: #E6F0EB;
+    --primary-line: #BFD9CE;
+    --info: #355C8C;
+    --info-soft: #EAF0F8;
+    --info-line: #C6D5E8;
+    --warn: #8F5B0B;
+    --warn-soft: #FAF0DC;
+    --warn-line: #E8D3A8;
+    --danger: #A23E33;
+    --danger-soft: #F9EAE7;
+    --danger-line: #E7C3BD;
     --radius: 14px;
     --radius-sm: 10px;
-    --shadow: 0 8px 30px rgba(0,0,0,.35);
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
-    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --shadow-1: 0 1px 2px rgba(27,30,27,.04), 0 6px 18px rgba(27,30,27,.05);
+    --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: light; }
   body {
-    font-family: var(--font);
-    background: radial-gradient(1200px 600px at 10% -10%, #14203a 0%, transparent 60%), var(--bg);
-    color: var(--text);
-    min-height: 100vh;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
     line-height: 1.5;
+    color: var(--ink);
+    background: var(--bg);
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1300px; margin: 0 auto; padding: 28px 20px 60px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-  /* Header */
-  header.top {
-    display: flex; align-items: center; gap: 14px;
-    margin-bottom: 24px; flex-wrap: wrap;
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Shell */
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar {
+    position: sticky; top: 0; align-self: start; height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 22px 14px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
   }
-  .brand {
-    display: flex; align-items: center; gap: 12px;
-    font-weight: 800; font-size: 1.35rem; letter-spacing: -0.4px;
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 20px; }
+  .brand-mark { width: 38px; height: 38px; border-radius: 11px; background: var(--primary); color: #fff; display: grid; place-items: center; flex: none; }
+  .brand-mark .icon { width: 20px; height: 20px; }
+  .brand-name { font-family: var(--font-serif); font-weight: 700; font-size: 19px; line-height: 1.1; }
+  .brand-sub { font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-top: 3px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+  .nav-group { font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--faint); padding: 16px 10px 6px; font-weight: 700; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    border: 0; background: transparent; padding: 9px 10px;
+    border-radius: 9px; color: var(--ink-2); font-weight: 500; font-size: 13.5px;
+    text-align: left; transition: background .15s, color .15s;
   }
-  .brand .mark {
-    width: 40px; height: 40px; border-radius: 11px;
-    background: linear-gradient(135deg, var(--primary), var(--accent));
-    display: grid; place-items: center; color: #04222f; font-size: 1.2rem;
-    box-shadow: 0 6px 18px rgba(56,189,248,.35);
+  .nav-item .icon { width: 17px; height: 17px; color: var(--muted); }
+  .nav-item:hover { background: var(--surface-sunk); color: var(--ink); }
+  .nav-item.active { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+  .nav-item.active .icon { color: var(--primary); }
+  .nav-count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface-sunk); border: 1px solid var(--line); padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .nav-count:empty { display: none; }
+  .nav-item.active .nav-count { background: #fff; border-color: var(--primary-line); color: var(--primary); }
+  .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+  .profile-btn { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; padding: 8px; border-radius: 10px; text-align: left; }
+  .profile-btn:hover { background: var(--surface-sunk); }
+  .profile-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .profile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .profile-text strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile-text small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile-btn > .icon { color: var(--muted); width: 16px; height: 16px; }
+
+  .main { min-width: 0; padding: 28px 36px 72px; }
+  .topbar, .flow, .views { max-width: 1080px; }
+  .topbar { margin-bottom: 18px; }
+  .topbar h1 { font-size: 30px; margin: 0 0 4px; line-height: 1.15; }
+  .topbar p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* Flow stepper */
+  .flow {
+    list-style: none; display: flex; gap: 4px; margin: 0 0 22px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 6px; box-shadow: var(--shadow-1);
   }
-  .brand .sub { font-weight: 500; color: var(--muted); font-size: .82rem; }
+  .flow li { flex: 1; min-width: 0; }
+  .flow-step { width: 100%; display: flex; align-items: center; gap: 9px; border: 0; background: transparent; padding: 8px 10px; border-radius: 9px; text-align: left; color: var(--muted); transition: background .15s; }
+  .flow-step:hover { background: var(--surface-sunk); }
+  .flow-step.current { background: var(--primary-soft); }
+  .flow-step.done .flow-index { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .flow-step.current .flow-index { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .flow-index { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; background: #fff; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .flow-index .icon { width: 13px; height: 13px; stroke-width: 2.4; }
+  .flow-text { display: flex; flex-direction: column; min-width: 0; }
+  .flow-label { font-weight: 600; font-size: 13px; color: var(--ink-2); }
+  .flow-step.current .flow-label { color: var(--primary-ink); }
+  .flow-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow-1); }
+  .card-head { margin-bottom: 16px; }
+  .card-head.row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .card-head h2 { font-size: 20px; margin: 0 0 4px; }
+  .card-sub { margin: 0; color: var(--muted); font-size: 13px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .row { display: flex; align-items: center; gap: 10px; }
   .spacer { flex: 1; }
-  .status-pill {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 6px 12px; border-radius: 999px;
-    background: var(--card); border: 1px solid var(--border);
-    font-size: .8rem; color: var(--muted);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
-  .dot.live { background: var(--success); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: pulse 2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(52,211,153,.5); }
-    70% { box-shadow: 0 0 0 8px rgba(52,211,153,0); }
-    100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
-  }
-  .icon-btn {
-    background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
-    display: grid; place-items: center; font-size: 1rem; transition: .15s;
-  }
-  .icon-btn:hover { color: var(--text); border-color: var(--primary); }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--font-mono); font-size: 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .format-select { width: auto; padding: 6px 30px 6px 10px; font-size: 12.5px; }
+  .section-title { font-family: var(--font-sans); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; margin: 20px 0 10px; }
 
-  /* Nav tabs */
-  .nav-tabs {
-    display: flex; gap: 6px; border-bottom: 1px solid var(--border);
-    margin-bottom: 20px; padding-bottom: 8px; overflow-x: auto;
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.span-2, .span-2 { grid-column: span 2; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .hint { font-weight: 600; color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--surface-sunk); border: 1px solid var(--line-strong);
+    border-radius: 9px; padding: 9px 11px; font-size: 13.5px; color: var(--ink);
+    transition: border-color .15s, box-shadow .15s, background .15s;
   }
-  .tab {
-    background: transparent; border: none; color: var(--muted);
-    padding: 8px 14px; border-radius: var(--radius-sm); font-size: .85rem;
-    font-weight: 600; cursor: pointer; transition: .15s; white-space: nowrap;
-    border: 1px solid transparent;
+  input[type=text]:hover, input[type=number]:hover, select:hover, textarea:hover { border-color: #B9B5AA; }
+  input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(36, 89, 74, .14);
   }
-  .tab:hover { color: var(--text); background: var(--input); border-color: var(--border); }
-  .tab.active {
-    color: var(--primary); background: var(--card-2);
-    border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary);
-  }
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  textarea { resize: vertical; min-height: 72px; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236C726B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+  .form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .form-note { color: var(--muted); font-size: 12px; }
 
-  /* Layout */
-  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .panel {
-    background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
-    border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 20px; box-shadow: var(--shadow);
-  }
-  .panel h2 {
-    font-size: .78rem; text-transform: uppercase; letter-spacing: 1.2px;
-    color: var(--muted-2); font-weight: 700; margin-bottom: 16px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .sticky { position: sticky; top: 20px; }
+  .switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 2px 0; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch-track { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); transition: background .15s; flex: none; margin-top: 1px; }
+  .switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+  .switch input:checked + .switch-track { background: var(--primary); }
+  .switch input:checked + .switch-track::after { transform: translateX(14px); }
+  .switch input:focus-visible + .switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .switch-text { display: flex; flex-direction: column; }
+  .switch-text strong { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .switch-text small { color: var(--muted); font-size: 12px; }
 
-  /* Form */
-  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
-  .field label { font-size: .82rem; color: var(--muted); font-weight: 600; }
-  .field input, .field select, .field textarea {
-    background: var(--input); border: 1px solid var(--border); color: var(--text);
-    padding: 11px 13px; border-radius: var(--radius-sm); font-size: .95rem;
-    transition: border-color .15s, box-shadow .15s; width: 100%;
-    font-family: inherit;
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: 9px; border: 1px solid transparent; padding: 9px 14px;
+    font-size: 13.5px; font-weight: 600; line-height: 1.2; text-decoration: none;
+    transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+    white-space: nowrap;
   }
-  .field input:focus, .field select:focus, .field textarea:focus {
-    outline: none; border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(56,189,248,.18);
-  }
-  .field input::placeholder { color: var(--muted-2); }
-  .field textarea { resize: vertical; min-height: 80px; font-family: var(--mono); font-size: .85rem; }
+  .btn .icon { width: 16px; height: 16px; }
+  .btn.primary { background: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(22,51,42,.25); }
+  .btn.primary:hover { background: var(--primary-hover); text-decoration: none; }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .btn.ghost { background: #fff; border-color: var(--line-strong); color: var(--ink-2); }
+  .btn.ghost:hover { background: var(--surface-sunk); border-color: #B9B5AA; color: var(--ink); text-decoration: none; }
+  .btn.ghost:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.small { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn.small .icon { width: 14px; height: 14px; }
+  .link-btn { border: 0; background: transparent; padding: 0; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; font-size: inherit; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; color: var(--muted); transition: .15s; }
+  .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-sunk); }
+  .icon-btn .icon { width: 16px; height: 16px; }
 
-  .toggle-row {
-    display: flex; align-items: flex-start; gap: 10px;
-    padding: 12px 0; border-top: 1px solid var(--border); margin-top: 2px;
-  }
-  .toggle-row input { accent-color: var(--primary); width: 17px; height: 17px; margin-top: 2px; }
-  .toggle-row span { font-size: .84rem; color: var(--muted); line-height: 1.4; }
-  .toggle-row strong { color: var(--text); }
-
-  button.btn {
-    background: linear-gradient(135deg, var(--primary), var(--primary-2));
-    color: #04222f; border: none; padding: 13px 18px; border-radius: var(--radius-sm);
-    font-weight: 700; font-size: .98rem; cursor: pointer; width: 100%;
-    transition: transform .08s, box-shadow .15s, opacity .15s;
-    box-shadow: 0 6px 20px rgba(56,189,248,.3);
-  }
-  button.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(56,189,248,.4); }
-  button.btn:active:not(:disabled) { transform: translateY(0); }
-  button.btn:disabled { opacity: .6; cursor: not-allowed; }
-  button.btn.secondary {
-    background: transparent; color: var(--text); border: 1px solid var(--border);
-    box-shadow: none; width: auto; padding: 10px 16px;
-  }
-  button.btn.secondary:hover { border-color: var(--primary); }
-  button.btn.danger {
-    background: linear-gradient(135deg, var(--danger), #ef4444);
-    color: #fff; box-shadow: 0 6px 20px rgba(248,113,113,.3);
-  }
-  button.btn.danger:hover:not(:disabled) { border-color: var(--danger); }
-  .btn-row { display: flex; gap: 10px; margin-top: 4px; }
-
-  /* Status banner */
-  .status { margin-top: 16px; padding: 13px 15px; border-radius: var(--radius-sm); font-size: .87rem; display: none; }
-  .status.show { display: block; }
-  .status.running { background: rgba(56,189,248,.12); border: 1px solid var(--primary); color: var(--primary); }
-  .status.done { background: var(--success-soft); border: 1px solid var(--success); color: var(--success); }
-  .status.error { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
-  .status.info { background: rgba(139,154,179,.12); border: 1px solid var(--muted-2); color: var(--muted); }
+  /* Empty states */
+  .empty { text-align: center; padding: 44px 24px; }
+  .empty .empty-icon { width: 46px; height: 46px; border-radius: 13px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; margin: 0 auto 14px; }
+  .empty .empty-icon .icon { width: 22px; height: 22px; }
+  .empty h3 { margin: 0 0 6px; font-size: 19px; }
+  .empty p { margin: 0 auto 16px; color: var(--muted); max-width: 430px; font-size: 13.5px; }
+  .empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .empty.subtle { padding: 40px 20px; color: var(--muted); font-size: 13px; }
+  .empty.subtle .empty-icon { background: var(--surface-sunk); color: var(--muted); }
 
   /* Stats */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  .stat {
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    padding: 14px 16px;
-  }
-  .stat .k { font-size: .74rem; color: var(--muted-2); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
-  .stat .v { font-size: 1.4rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .stat .v small { font-size: .8rem; color: var(--muted); font-weight: 500; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--surface-sunk); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
+  .stat-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
+  .stat-v { font-size: 21px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .stat-v small { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-  /* Verdict chips */
-  .verdict {
-    display: inline-block; padding: 3px 10px; border-radius: 999px;
-    font-size: .72rem; font-weight: 700; white-space: nowrap;
-  }
-  .verdict.pursue { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
-  .verdict.monitor { background: rgba(251,191,36,.12); color: var(--warning); border: 1px solid var(--warning); }
-  .verdict.skip { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface-sunk); white-space: nowrap; }
+  .table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .table tr:last-child td { border-bottom: 0; }
+  .table tbody tr:hover { background: #FCFBF8; }
+  .table .check-col { width: 34px; }
+  .lead-name { font-weight: 600; color: var(--ink); }
+  .lead-sub { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .contact-line { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; color: var(--ink-2); max-width: 220px; word-break: break-word; }
+  .contact-line + .contact-line { margin-top: 4px; }
+  .contact-line .dot { margin-top: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.ok { background: var(--primary); }
+  .dot.off { background: var(--line-strong); }
+  .score { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .score-bar { width: 44px; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; flex: none; }
+  .score-bar span { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+  .reasons { font-size: 12px; color: var(--muted); line-height: 1.45; max-width: 280px; }
+  .verdict { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; text-transform: capitalize; }
+  .verdict::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .verdict.pursue { background: var(--primary-soft); color: var(--primary-ink); }
+  .verdict.monitor { background: var(--warn-soft); color: var(--warn); }
+  .verdict.skip { background: var(--danger-soft); color: var(--danger); }
+  .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--surface-sunk); border: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .tag.subtle { color: var(--muted); font-weight: 500; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-sunk); color: var(--muted); text-transform: capitalize; white-space: nowrap; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status-pill.completed { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary-line); }
+  .status-pill.running, .status-pill.pending { background: var(--info-soft); color: var(--info); border-color: var(--info-line); }
+  .status-pill.failed { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
+  .status-pill.running .status-dot { animation: pulse 1.4s ease-in-out infinite; }
 
-  /* Score */
-  .score {
-    display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-variant-numeric: tabular-nums;
-  }
-  .score-bar {
-    width: 44px; height: 6px; border-radius: 999px; background: var(--input); overflow: hidden;
-  }
-  .score-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--accent)); }
-
-  /* Results tables */
-  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  .toolbar input {
-    background: var(--input); border: 1px solid var(--border); color: var(--text);
-    padding: 9px 12px; border-radius: var(--radius-sm); font-size: .87rem; flex: 1; min-width: 160px;
-  }
-  .toolbar input:focus { outline: none; border-color: var(--primary); }
-  .count-badge { font-size: .8rem; color: var(--muted); }
-
-  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-  thead th {
-    text-align: left; color: var(--muted-2); font-size: .7rem; text-transform: uppercase;
-    letter-spacing: .8px; padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--border);
-    position: sticky; top: 0;
-  }
-  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  tbody tr:last-child td { border-bottom: none; }
-  tbody tr { transition: background .12s; }
-  tbody tr:hover { background: rgba(56,189,248,.05); }
-  .lead-name { font-weight: 700; }
-  .lead-cat { color: var(--muted); font-size: .78rem; }
-  .muted { color: var(--muted-2); }
-  .mono { font-family: var(--mono); font-size: .8rem; }
-
-  .badge {
-    display: inline-block; padding: 2px 9px; border-radius: 999px;
-    font-size: .7rem; font-weight: 700; white-space: nowrap;
-  }
-  .badge.valid { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
-  .badge.invalid { background: rgba(251,191,36,.12); color: var(--warning); border: 1px solid var(--warning); }
-
-  .empty {
-    color: var(--muted); text-align: center; padding: 40px 20px; font-size: .92rem;
-  }
-  .empty .big { font-size: 1.8rem; margin-bottom: 8px; }
-
-  /* Jobs */
-  .job-list { list-style: none; }
-  .job-list li {
-    display: flex; align-items: center; gap: 12px; padding: 13px 4px;
-    border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; border-radius: 6px;
-  }
-  .job-list li:last-child { border-bottom: none; }
-  .job-list li:hover { background: rgba(56,189,248,.06); }
-  .job-list li.active { background: rgba(56,189,248,.12); box-shadow: inset 2px 0 0 var(--primary); }
-  .job-main { flex: 1; min-width: 0; }
-  .job-title { font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .job-meta { font-size: .76rem; color: var(--muted-2); margin-top: 2px; }
-  .chip {
-    font-size: .72rem; padding: 3px 9px; border-radius: 999px; font-weight: 600;
-    background: var(--input); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
-  }
-  .chip.completed { background: var(--success-soft); color: var(--success); border-color: var(--success); }
-  .chip.running { background: rgba(56,189,248,.14); color: var(--primary); border-color: var(--primary); }
-  .chip.failed { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
-  .chip.pending { background: rgba(148,163,184,.14); color: var(--muted); }
-  .icon-btn.small { width: 30px; height: 30px; font-size: .85rem; }
-
-  /* Outreach message card */
-  .msg-card {
-    background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    padding: 16px; margin-bottom: 12px;
-  }
-  .msg-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
-  .msg-title { font-weight: 700; font-size: .95rem; }
-  .msg-meta { font-size: .78rem; color: var(--muted-2); display: flex; gap: 12px; align-items: center; }
-  .msg-body {
-    background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    padding: 14px; font-family: var(--mono); font-size: .84rem; line-height: 1.6;
-    white-space: pre-wrap; max-height: 300px; overflow-y: auto;
-  }
-  .msg-actions { display: flex; gap: 8px; margin-top: 10px; }
-
-  /* Proposal card */
-  .prop-card {
-    display: flex; align-items: center; gap: 12px; padding: 14px;
-    background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    margin-bottom: 10px;
-  }
-  .prop-icon { font-size: 1.4rem; }
-  .prop-info { flex: 1; min-width: 0; }
-  .prop-name { font-weight: 700; }
-  .prop-meta { font-size: .78rem; color: var(--muted-2); }
-
-  .spinner {
-    display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3);
-    border-top-color: currentColor; border-radius: 50%; animation: spin .7s linear infinite;
-    vertical-align: -2px; margin-right: 8px;
-  }
+  /* Progress + notices */
+  .progress { margin-top: 16px; background: var(--surface-sunk); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .progress-top { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--ink-2); }
+  .progress-icon { display: inline-flex; align-items: center; }
+  .progress.error { background: var(--danger-soft); border-color: var(--danger-line); }
+  .progress.error .progress-top { color: var(--danger); }
+  .progress.success { background: var(--primary-soft); border-color: var(--primary-line); }
+  .progress.success .progress-top { color: var(--primary-ink); }
+  .progress.warn { background: var(--warn-soft); border-color: var(--warn-line); }
+  .progress.warn .progress-top { color: var(--warn); }
+  .spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--primary); animation: spin .8s linear infinite; flex: none; display: inline-block; }
+  .progress-bar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 10px; position: relative; }
+  .progress-bar span { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 999px; background: var(--primary); animation: slide 1.5s ease-in-out infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { 0% { left: -40%; } 100% { left: 100%; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .notice { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 9px; font-size: 13px; border: 1px solid var(--info-line); background: var(--info-soft); color: var(--info); }
+  .notice .icon { width: 16px; height: 16px; margin-top: 1px; }
+  .notice.error { border-color: var(--danger-line); background: var(--danger-soft); color: var(--danger); }
+  .notice.warn { border-color: var(--warn-line); background: var(--warn-soft); color: var(--warn); }
 
-  .hidden { display: none !important; }
-  .collapsible {
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    margin-bottom: 10px; overflow: hidden;
+  /* Messages */
+  .message-list { display: flex; flex-direction: column; gap: 12px; }
+  .message-card { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: #fff; }
+  .message-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--surface-sunk); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .message-head h3 { margin: 0; font-family: var(--font-sans); font-size: 14px; font-weight: 700; }
+  .message-meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .message-subject { padding: 10px 14px 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .message-subject .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-right: 6px; }
+  .message-body { margin: 8px 0 0; padding: 0 14px 12px; white-space: pre-wrap; font-family: var(--font-sans); font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+  .message-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); background: #FCFBF8; }
+  .contact-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .contact-chip .icon { width: 14px; height: 14px; }
+
+  /* Proposals */
+  .proposal-list { display: flex; flex-direction: column; gap: 8px; }
+  .proposal-card { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: #fff; }
+  .proposal-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--surface-sunk); border: 1px solid var(--line); color: var(--primary); display: grid; place-items: center; flex: none; }
+  .proposal-info { flex: 1; min-width: 0; }
+  .proposal-info h3 { margin: 0; font-family: var(--font-sans); font-size: 13.5px; font-weight: 700; }
+  .proposal-info p { margin: 2px 0 0; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Collapsible ICP card */
+  details.collapsible { padding: 0; overflow: hidden; }
+  details.collapsible > summary { list-style: none; cursor: pointer; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  details.collapsible > summary::-webkit-details-marker { display: none; }
+  details.collapsible > summary:hover { background: var(--surface-sunk); }
+  details.collapsible > summary h2 { margin: 0 0 2px; font-size: 18px; }
+  details.collapsible > summary .chev { color: var(--muted); transition: transform .15s; }
+  details.collapsible[open] > summary .chev { transform: rotate(90deg); }
+  .collapsible-body { padding: 18px 24px 22px; border-top: 1px solid var(--line); }
+
+  /* History */
+  .history-layout { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .history-layout > * { min-width: 0; }
+  .history-list-card { padding: 18px 16px; min-width: 0; }
+  .segmented { display: inline-flex; gap: 2px; background: var(--surface-sunk); border: 1px solid var(--line); border-radius: 9px; padding: 3px; margin-bottom: 12px; }
+  .segmented button { border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .segmented button:hover { color: var(--ink); }
+  .segmented button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .history-list { display: flex; flex-direction: column; gap: 4px; max-height: 68vh; overflow-y: auto; overflow-x: hidden; margin: 0 -4px; padding: 0 4px; min-width: 0; }
+  .run-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 100%; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 9px 10px; text-align: left; transition: background .12s, border-color .12s; }
+  .run-item:hover { background: var(--surface-sunk); }
+  .run-item.active { background: var(--primary-soft); border-color: var(--primary-line); }
+  .run-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--surface-sunk); border: 1px solid var(--line); color: var(--muted); display: grid; place-items: center; flex: none; }
+  .run-item.active .run-icon { background: #fff; color: var(--primary); border-color: var(--primary-line); }
+  .run-icon .icon { width: 15px; height: 15px; }
+  .run-main { display: block; min-width: 0; flex: 1; }
+  .run-title { display: block; max-width: 100%; font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run-meta { display: flex; align-items: center; gap: 7px; margin-top: 4px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .run-meta .status-pill { padding: 1px 7px; font-size: 10.5px; }
+  .run-date { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .history-detail-card { position: sticky; top: 24px; min-height: 220px; }
+  .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+  .detail-title { min-width: 0; }
+  .run-type { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; font-weight: 700; color: var(--muted); }
+  .run-type .icon { width: 14px; height: 14px; }
+  .detail-head h2 { margin: 4px 0 8px; font-size: 22px; overflow-wrap: anywhere; }
+  .detail-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .run-collapse { border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+  .run-collapse summary { padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .run-collapse summary::-webkit-details-marker { display: none; }
+  .run-collapse summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; margin-left: 2px; }
+  .run-collapse[open] summary::before { transform: rotate(45deg); }
+  .collapse-body { padding: 0 12px 12px; }
+
+  /* Dialog */
+  dialog.dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 0; width: min(460px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(20,24,20,.25); }
+  dialog.dialog::backdrop { background: rgba(24, 28, 24, .45); }
+  .dialog-inner { padding: 22px 24px; }
+  .dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .dialog-head h2 { margin: 0; font-size: 20px; }
+  .dialog .field { margin-top: 14px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  /* Toasts */
+  .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; max-width: 380px; }
+  .toast { display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,.22); animation: toastIn .2s ease-out; }
+  .toast.success { background: var(--primary); }
+  .toast.error { background: var(--danger); }
+  .toast .icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .toast.out { opacity: 0; transform: translateY(6px); transition: .25s; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   }
-  .collapsible-header {
-    background: var(--card); padding: 12px 16px; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
-    font-weight: 600; font-size: .9rem;
+
+  @media (max-width: 920px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; align-items: center; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); gap: 10px; overflow-x: auto; }
+    .brand { padding: 0; flex: none; }
+    .brand-sub { display: none; }
+    .nav { flex-direction: row; gap: 2px; overflow: visible; }
+    .nav-group { display: none; }
+    .nav-item { padding: 8px 9px; white-space: nowrap; }
+    .nav-count { margin-left: 4px; }
+    .sidebar-foot { margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; }
+    .profile-text { display: none; }
+    .main { padding: 20px 16px 56px; }
+    .topbar h1 { font-size: 25px; }
+    .flow { overflow-x: auto; }
+    .flow li { flex: none; min-width: 132px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .field.span-2, .span-2 { grid-column: auto; }
+    .history-layout { grid-template-columns: minmax(0, 1fr); }
+    .history-detail-card { position: static; }
+    .history-list { max-height: 300px; }
+    .card { padding: 18px 16px; }
+    details.collapsible > summary { padding: 14px 16px; }
+    .collapsible-body { padding: 16px; }
   }
-  .collapsible-header:hover { background: var(--card-2); }
-  .collapsible-body { padding: 16px; display: none; }
-  .collapsible-body.open { display: block; }
-  .chevron { font-size: .7rem; transition: transform .2s; }
-  .chevron.down { transform: rotate(90deg); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h7M15 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-11"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
     <div class="brand">
-      <div class="mark">⚡</div>
+      <div class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></div>
       <div>
-        <div>LEAD<span style="color:var(--muted)">GEN</span></div>
-        <div class="sub">Google Maps · LinkedIn · Fit · Outreach · Proposals</div>
+        <div class="brand-name">Lead Generator</div>
+        <div class="brand-sub">Partnership workbench</div>
       </div>
     </div>
-    <div class="spacer"></div>
-    <span class="status-pill"><span class="dot live" id="statusDot"></span><span id="statusText">Idle</span></span>
-    <button class="icon-btn" id="refreshBtn" title="Refresh">↻</button>
-  </header>
 
-  <!-- Nav tabs -->
-  <div class="nav-tabs">
-    <button class="tab active" id="tabLeads" onclick="switchTab('leads')">🔍 Leads (Google Maps)</button>
-    <button class="tab" id="tabPipeline" onclick="switchTab('pipeline')">🤖 Pipeline Agent</button>
-    <button class="tab" id="tabFit" onclick="switchTab('fit')">📊 Fit Evaluation</button>
-    <button class="tab" id="tabOutreach" onclick="switchTab('outreach')">✉️ Outreach</button>
-    <button class="tab" id="tabProposals" onclick="switchTab('proposals')">📄 Proposals</button>
-    <button class="tab" id="tabJobs" onclick="switchTab('jobs')">📋 Job History</button>
-  </div>
+    <nav class="nav" aria-label="Workspace">
+      <div class="nav-group">Workbench</div>
+      <button type="button" class="nav-item" data-view="leads">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Leads</span><span class="nav-count" id="navLeadsCount"></span>
+      </button>
+      <button type="button" class="nav-item" data-view="pipeline">
+        <svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg><span>Pipeline</span>
+      </button>
+      <div class="nav-group">Sequence</div>
+      <button type="button" class="nav-item" data-view="fit">
+        <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>Fit evaluation</span><span class="nav-count" id="navFitCount"></span>
+      </button>
+      <button type="button" class="nav-item" data-view="outreach">
+        <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span>Outreach</span><span class="nav-count" id="navOutreachCount"></span>
+      </button>
+      <button type="button" class="nav-item" data-view="proposals">
+        <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Proposals</span><span class="nav-count" id="navProposalsCount"></span>
+      </button>
+      <div class="nav-group">Records</div>
+      <button type="button" class="nav-item" data-view="history">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Run history</span>
+      </button>
+    </nav>
 
-  <div class="grid">
-    <!-- Left: Controls -->
-    <aside class="panel sticky">
-      <!-- Google Maps Scrape -->
-      <h2>🔍 New Scrape</h2>
-      <form id="scrapeForm">
-        <div class="field">
-          <label for="query">Search query</label>
-          <input type="text" id="query" placeholder="e.g. coffee shops in Seattle" required maxlength="200">
-        </div>
-        <div class="field">
-          <label for="maxResults">Max results</label>
-          <input type="number" id="maxResults" value="10" min="1" max="500" step="1">
-        </div>
-        <div class="field">
-          <label for="slowMo">Slow-mo delay (ms)</label>
-          <input type="number" id="slowMo" value="50" min="0" max="2000" step="10">
-        </div>
-        <div class="toggle-row">
-          <input type="checkbox" id="headless">
-          <span><strong>Headless browser</strong> — Google Maps blocks headless, so leave unchecked.</span>
-        </div>
-        <button type="submit" class="btn" id="startBtn">Start scrape</button>
-      </form>
-      <div id="statusBox" class="status"></div>
+    <div class="sidebar-foot">
+      <button type="button" class="profile-btn" id="openSettings" aria-label="Edit sender profile">
+        <span class="profile-avatar" id="profileAvatar">P</span>
+        <span class="profile-text">
+          <strong id="profileName">Partnership Team</strong>
+          <small id="profileCompany">Your Agency</small>
+        </span>
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>
+      </button>
+    </div>
+  </aside>
 
-      <!-- Pipeline Runner -->
-      <div class="collapsible" style="margin-top:20px;">
-        <div class="collapsible-header" onclick="toggleCollapsible(this)">🤖 Run Pipeline Agent <span class="chevron" id="chevronPipeline">▸</span></div>
-        <div class="collapsible-body" id="bodyPipeline">
-          <h2 style="margin:0 0 12px 0; font-size:.78rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted-2);">Full Pipeline</h2>
-          <form id="pipelineForm">
-            <div class="field">
-              <label for="gmQuery">Google Maps query</label>
-              <input type="text" id="gmQuery" placeholder="e.g. restaurants in Lagos">
-            </div>
-            <div class="field">
-              <label for="liQuery">LinkedIn query</label>
-              <input type="text" id="liQuery" placeholder="e.g. CEO restaurant Lagos">
-            </div>
-            <div class="field">
-              <label for="gmMax">GM max results</label>
-              <input type="number" id="gmMax" value="50" min="1" max="500" step="1">
-            </div>
-            <div class="field">
-              <label for="liMax">LinkedIn max results</label>
-              <input type="number" id="liMax" value="20" min="1" max="100" step="1">
-            </div>
-            <div class="field">
-              <label for="senderName">Sender name</label>
-              <input type="text" id="senderName" value="Your Name">
-            </div>
-            <div class="field">
-              <label for="senderCompany">Sender company</label>
-              <input type="text" id="senderCompany" value="Your Agency">
-            </div>
-            <div class="field">
-              <label for="serviceOffering">Service offering</label>
-              <textarea id="serviceOffering" placeholder="Digital presence & website development for local businesses"></textarea>
-            </div>
-            <div class="toggle-row">
-              <input type="checkbox" id="pipeHeadless">
-              <span><strong>Headless browser</strong> — visible recommended.</span>
-            </div>
-            <button type="submit" class="btn" id="runPipelineBtn">Run Pipeline</button>
-          </form>
-          <div id="pipeStatusBox" class="status"></div>
-        </div>
-      </div>
-    </aside>
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">Leads</h1>
+      <p id="pageSubtitle">Find businesses from Google Maps and choose who to evaluate.</p>
+    </header>
 
-    <!-- Right: Content -->
-    <main>
-      <!-- Leads Tab -->
-      <div id="tabLeadsContent" class="tab-content active">
-        <section class="panel">
-          <div class="toolbar">
-            <div class="count-badge" id="countBadge">No leads yet</div>
-            <div style="flex:1"></div>
-            <input type="text" id="filterInput" placeholder="Filter results…" class="hidden">
-            <button class="btn secondary hidden" id="downloadBtn">⬇ Download CSV</button>
+    <ol class="flow" id="flowBar" aria-label="Workflow"></ol>
+
+    <div class="views">
+      <!-- ============ LEADS ============ -->
+      <section class="view" id="view-leads" aria-label="Leads">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <h2>Scrape Google Maps</h2>
+              <p class="card-sub">Pull local businesses for a query, validate contacts, and score each lead.</p>
+            </div>
+            <form id="scrapeForm" class="form-grid">
+              <div class="field span-2">
+                <label for="scrapeQuery">Search query</label>
+                <input type="text" id="scrapeQuery" placeholder="e.g. restaurants in Lagos" required maxlength="200" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="scrapeMax">Max results</label>
+                <input type="number" id="scrapeMax" value="10" min="1" max="500" step="1">
+              </div>
+              <div class="field">
+                <label for="scrapeSlow">Slow-mo delay <span class="hint">ms</span></label>
+                <input type="number" id="scrapeSlow" value="50" min="0" max="2000" step="10">
+              </div>
+              <label class="switch span-2">
+                <input type="checkbox" id="scrapeVisible" checked>
+                <span class="switch-track"></span>
+                <span class="switch-text">
+                  <strong>Visible browser</strong>
+                  <small>Recommended: Google Maps blocks headless sessions.</small>
+                </span>
+              </label>
+              <div class="form-actions span-2">
+                <button class="btn primary" id="scrapeBtn" type="submit">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Run scrape
+                </button>
+                <span class="form-note">Scrapes run in the background; results land here when complete.</span>
+              </div>
+            </form>
+            <div class="progress" id="scrapeProgress" hidden>
+              <div class="progress-top"><span class="progress-icon"></span><span id="scrapeProgressText"></span></div>
+              <div class="progress-bar"><span></span></div>
+            </div>
           </div>
 
-          <div class="stats hidden" id="statsRow">
-            <div class="stat"><div class="k">Total leads</div><div class="v" id="statTotal">0</div></div>
-            <div class="stat"><div class="k">Avg score</div><div class="v" id="statAvg">0</div></div>
-            <div class="stat"><div class="k">Phone valid</div><div class="v" id="statPhone">0</div></div>
-            <div class="stat"><div class="k">With website</div><div class="v" id="statWeb">0</div></div>
-          </div>
-
-          <div class="table-wrap" id="tableWrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Score</th><th>Lead</th><th>Category</th><th>Phone</th>
-                  <th>Website</th><th>Rating</th><th>Reviews</th>
-                </tr>
-              </thead>
-              <tbody id="resultsBody"></tbody>
-            </table>
-          </div>
-          <div class="empty" id="emptyState">
-            <div class="big">🔍</div>
-            <div>No results yet. Run a scrape to generate leads.</div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Pipeline Tab -->
-      <div id="tabPipelineContent" class="tab-content">
-        <section class="panel">
-          <h2>Pipeline Runs</h2>
-          <div class="toolbar">
-            <div class="count-badge" id="pipeCountBadge">No pipeline runs yet</div>
-          </div>
-          <div class="empty" id="pipeEmptyState">
-            <div class="big">🤖</div>
-            <div>Run the Pipeline Agent from the left panel to scan, evaluate, outreach, and propose.</div>
-          </div>
-          <div class="table-wrap" id="pipeTableWrap" style="display:none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Job ID</th><th>GM Query</th><th>LI Query</th><th>Status</th>
-                  <th>Pursue</th><th>Proposals</th><th>Created</th>
-                </tr>
-              </thead>
-              <tbody id="pipeResultsBody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="panel" style="margin-top:18px;">
-          <h2>Pipeline Details</h2>
-          <div id="pipeDetailView" class="empty">
-            <div class="big">📄</div>
-            <div>Select a pipeline run to see fit results, outreach messages, and proposals.</div>
-          </div>
-          <div id="pipeDetailContent" class="hidden">
-            <div class="stats" style="margin-bottom:16px;">
-              <div class="stat"><div class="k">Total Leads</div><div class="v" id="detTotal">0</div></div>
-              <div class="stat"><div class="k">Pursue</div><div class="v" id="detPursue">0</div></div>
-              <div class="stat"><div class="k">Monitor</div><div class="v" id="detMonitor">0</div></div>
-              <div class="stat"><div class="k">Skip</div><div class="v" id="detSkip">0</div></div>
+          <div class="card" id="scrapeResultCard" hidden>
+            <div class="card-head row">
+              <div>
+                <h2 id="leadsTitle">Results</h2>
+                <p class="card-sub" id="leadsSub"></p>
+              </div>
+              <div class="head-actions">
+                <a class="btn ghost small" id="leadsDownload" href="#" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download CSV
+                </a>
+              </div>
             </div>
-            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Fit Results</h3>
-            <div class="table-wrap" id="detFitWrap">
-              <table>
+            <div class="stat-row" id="leadsStats"></div>
+            <div class="table-wrap">
+              <table class="table">
                 <thead>
-                  <tr><th>Lead</th><th>Category</th><th>Fit Score</th><th>Verdict</th><th>Angle</th><th>Decision Maker</th></tr>
+                  <tr>
+                    <th class="check-col"><span class="sr-only">Select</span></th>
+                    <th>Business</th>
+                    <th>Category</th>
+                    <th>Contact</th>
+                    <th>Rating</th>
+                    <th>Lead score</th>
+                  </tr>
                 </thead>
-                <tbody id="detFitBody"></tbody>
+                <tbody id="leadsBody"></tbody>
               </table>
             </div>
-            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Outreach Messages</h3>
-            <div id="detOutreachWrap"></div>
-            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Proposals</h3>
-            <div id="detProposalsWrap"></div>
+            <div class="card-foot">
+              <label class="row" style="cursor:pointer;font-size:13px;">
+                <input type="checkbox" id="selectAllLeads" checked> Select all
+              </label>
+              <span class="muted" id="leadsSelectedNote"></span>
+              <div class="spacer"></div>
+              <button class="btn primary" id="evaluateSelectedBtn" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span id="evaluateSelectedLabel">Evaluate fit</span>
+              </button>
+            </div>
           </div>
-        </section>
-      </div>
 
-      <!-- Fit Tab -->
-      <div id="tabFitContent" class="tab-content">
-        <section class="panel">
-          <h2>Fit Evaluation Results</h2>
-          <div class="toolbar">
-            <div class="count-badge" id="fitCountBadge">No fit results yet</div>
-            <div style="flex:1"></div>
-            <button class="btn secondary" id="clearFitBtn">Clear</button>
+          <div class="card empty" id="leadsEmpty">
+            <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></div>
+            <h3>No leads in the workspace</h3>
+            <p>Run a Google Maps scrape above, or open a previous run from Run history and pick up where you left off.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn ghost" data-view="history">
+                <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Open run history
+              </button>
+            </div>
           </div>
-          <div class="empty" id="fitEmptyState">
-            <div class="big">📊</div>
-            <div>Fit results appear here after running the pipeline or evaluating leads.</div>
-          </div>
-          <div class="table-wrap" id="fitTableWrap" style="display:none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Lead</th><th>Category</th><th>Fit Score</th><th>Verdict</th><th>Priority</th>
-                  <th>Outreach Angle</th><th>Reasons</th>
-                </tr>
-              </thead>
-              <tbody id="fitResultsBody"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      <!-- Outreach Tab -->
-      <div id="tabOutreachContent" class="tab-content">
-        <section class="panel">
-          <h2>Outreach Messages</h2>
-          <div class="toolbar">
-            <div class="count-badge" id="outreachCountBadge">No messages yet</div>
-            <div style="flex:1"></div>
-            <button class="btn secondary" id="clearOutreachBtn">Clear</button>
+      <!-- ============ PIPELINE ============ -->
+      <section class="view" id="view-pipeline" aria-label="Pipeline">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <h2>Automated pipeline</h2>
+              <p class="card-sub">Scan sources, evaluate fit, write outreach, and prepare proposals in one pass.</p>
+            </div>
+            <form id="pipelineForm" class="form-grid">
+              <div class="field">
+                <label for="pipeGm">Google Maps query</label>
+                <input type="text" id="pipeGm" placeholder="e.g. restaurants in Lagos" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="pipeLi">LinkedIn query <span class="hint">optional</span></label>
+                <input type="text" id="pipeLi" placeholder="e.g. CEO restaurant Lagos" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="pipeGmMax">Maps max results</label>
+                <input type="number" id="pipeGmMax" value="20" min="1" max="500" step="1">
+              </div>
+              <div class="field">
+                <label for="pipeLiMax">LinkedIn max results</label>
+                <input type="number" id="pipeLiMax" value="10" min="1" max="100" step="1">
+              </div>
+              <div class="field">
+                <label for="pipeFormat">Proposal format</label>
+                <select id="pipeFormat">
+                  <option value="docx">Word (.docx)</option>
+                  <option value="pdf">PDF (.pdf)</option>
+                </select>
+              </div>
+              <label class="switch span-2">
+                <input type="checkbox" id="pipeVisible" checked>
+                <span class="switch-track"></span>
+                <span class="switch-text">
+                  <strong>Visible browser</strong>
+                  <small>Recommended: Google Maps blocks headless sessions.</small>
+                </span>
+              </label>
+              <p class="card-sub span-2" id="pipelineProfileLine"></p>
+              <div class="form-actions span-2">
+                <button class="btn primary" id="pipelineBtn" type="submit">
+                  <svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg>Run pipeline
+                </button>
+                <span class="form-note">Runs in the background. You can keep using the workspace.</span>
+              </div>
+            </form>
+            <div class="progress" id="pipelineProgress" hidden>
+              <div class="progress-top"><span class="progress-icon"></span><span id="pipelineProgressText"></span></div>
+              <div class="progress-bar"><span></span></div>
+            </div>
           </div>
-          <div class="empty" id="outreachEmptyState">
-            <div class="big">✉️</div>
-            <div>Personalized outreach messages appear here after running the pipeline.</div>
-          </div>
-          <div id="outreachMessagesWrap"></div>
-        </section>
-      </div>
 
-      <!-- Proposals Tab -->
-      <div id="tabProposalsContent" class="tab-content">
-        <section class="panel">
-          <h2>Partnership Proposals</h2>
-          <div class="toolbar">
-            <div class="count-badge" id="proposalCountBadge">No proposals yet</div>
-            <div style="flex:1"></div>
-            <button class="btn secondary" id="clearProposalsBtn">Clear</button>
+          <div class="card" id="pipelineResultCard" hidden>
+            <div class="card-head">
+              <h2>Last pipeline run</h2>
+              <p class="card-sub">Results are loaded into the workspace for review.</p>
+            </div>
+            <div id="pipelineResultBody"></div>
           </div>
-          <div class="empty" id="proposalsEmptyState">
-            <div class="big">📄</div>
-            <div>.docx proposals appear here after running the pipeline.</div>
-          </div>
-          <div id="proposalsListWrap"></div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      <!-- Jobs Tab -->
-      <div id="tabJobsContent" class="tab-content">
-        <section class="panel">
-          <h2>Job History</h2>
-          <ul class="job-list" id="jobList"></ul>
-        </section>
-      </div>
-    </main>
-  </div>
+      <!-- ============ FIT ============ -->
+      <section class="view" id="view-fit" aria-label="Fit evaluation">
+        <div class="stack">
+          <div class="card empty" id="fitEmpty">
+            <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></div>
+            <h3>No leads to evaluate yet</h3>
+            <p>Load leads from the Leads view or run the pipeline first, then score them against your ideal customer profile.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn primary" data-view="leads"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Go to Leads</button>
+              <button type="button" class="btn ghost" data-view="pipeline"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg>Run pipeline</button>
+            </div>
+          </div>
+
+          <div id="fitWorkspace" hidden>
+            <div class="stack">
+              <div class="card" id="fitResultsCard" hidden>
+                <div class="card-head row">
+                  <div>
+                    <h2>Fit evaluation</h2>
+                    <p class="card-sub" id="fitSub"></p>
+                  </div>
+                </div>
+                <div class="stat-row" id="fitStats"></div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Lead</th>
+                        <th>Fit score</th>
+                        <th>Verdict</th>
+                        <th>Angle</th>
+                        <th>Why</th>
+                        <th>Decision maker</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fitBody"></tbody>
+                  </table>
+                </div>
+                <div class="card-foot">
+                  <span class="muted" id="fitFootNote"></span>
+                  <div class="spacer"></div>
+                  <button class="btn primary" id="toOutreachBtn" type="button">
+                    <span id="toOutreachLabel">Continue to outreach</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <details class="card collapsible" id="icpDetails">
+                <summary>
+                  <span>
+                    <h2>ICP criteria</h2>
+                    <p class="card-sub">Who counts as a fit. Adjust and re-score the same leads.</p>
+                  </span>
+                  <svg class="icon chev" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                </summary>
+                <div class="collapsible-body">
+                  <form id="icpForm" class="form-grid">
+                    <div class="field span-2">
+                      <label for="icpIndustries">Target industries <span class="hint">comma separated</span></label>
+                      <input type="text" id="icpIndustries" autocomplete="off">
+                    </div>
+                    <div class="field span-2">
+                      <label for="icpLocations">Target locations <span class="hint">comma separated</span></label>
+                      <input type="text" id="icpLocations" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="icpMinScore">Minimum lead score</label>
+                      <input type="number" id="icpMinScore" min="0" max="100" step="1">
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="icpPreferNoSite">
+                      <span class="switch-track"></span>
+                      <span class="switch-text">
+                        <strong>Prefer businesses without a website</strong>
+                        <small>Treats a missing site as a prime opportunity.</small>
+                      </span>
+                    </label>
+                    <div class="form-actions span-2">
+                      <button class="btn primary" id="runFitBtn" type="submit">
+                        <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span id="runFitLabel">Evaluate leads</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ OUTREACH ============ -->
+      <section class="view" id="view-outreach" aria-label="Outreach">
+        <div class="stack">
+          <div class="card empty" id="outreachEmpty">
+            <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></div>
+            <h3>No fit evaluation yet</h3>
+            <p>Outreach drafts are written for leads marked pursue. Evaluate your leads first.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn primary" data-view="fit"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Go to Fit evaluation</button>
+            </div>
+          </div>
+
+          <div class="card" id="outreachControls" hidden>
+            <div class="card-head row">
+              <div>
+                <h2>Outreach</h2>
+                <p class="card-sub" id="outreachSub"></p>
+              </div>
+              <div class="head-actions">
+                <label class="row" style="font-size:12.5px;color:var(--muted);">
+                  Channel
+                  <select id="outreachChannel" style="width:auto;padding:6px 30px 6px 10px;font-size:12.5px;">
+                    <option value="email">Email</option>
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="phone">Phone</option>
+                  </select>
+                </label>
+                <button class="btn ghost small" id="outreachGenerateBtn" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>Generate outreach
+                </button>
+              </div>
+            </div>
+            <div class="notice" id="outreachNotice" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+              <span>No leads are marked pursue yet. Open Fit evaluation, adjust the ICP criteria, and re-score your leads.</span>
+            </div>
+            <div class="notice" id="outreachBlank" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+              <span>Choose a channel and generate personalized drafts for your pursue leads.</span>
+            </div>
+            <div class="message-list" id="outreachList"></div>
+            <div class="card-foot">
+              <span class="muted">Drafts only. Review each message before sending.</span>
+              <div class="spacer"></div>
+              <label class="row" style="font-size:12.5px;color:var(--muted);">
+                Proposals
+                <select id="outreachProposalFormat" class="format-select" aria-label="Proposal format">
+                  <option value="docx">Word (.docx)</option>
+                  <option value="pdf">PDF (.pdf)</option>
+                </select>
+              </label>
+              <button class="btn primary" id="toProposalsBtn" type="button">
+                Prepare proposals
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PROPOSALS ============ -->
+      <section class="view" id="view-proposals" aria-label="Proposals">
+        <div class="stack">
+          <div class="card empty" id="proposalsEmpty">
+            <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></div>
+            <h3>No proposals yet</h3>
+            <p id="proposalsEmptyText">Proposals are prepared from leads marked pursue. Complete a fit evaluation first.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn ghost" data-view="fit"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Go to Fit evaluation</button>
+              <label class="row" id="proposalFormatEmptyWrap" style="font-size:12.5px;color:var(--muted);" hidden>
+                Format
+                <select id="proposalFormatEmpty" class="format-select" aria-label="Proposal format">
+                  <option value="docx">Word (.docx)</option>
+                  <option value="pdf">PDF (.pdf)</option>
+                </select>
+              </label>
+              <button type="button" class="btn primary" id="emptyProposalsBtn" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Generate proposals
+              </button>
+            </div>
+          </div>
+
+          <div class="card" id="proposalsCard" hidden>
+            <div class="card-head row">
+              <div>
+                <h2>Proposals</h2>
+                <p class="card-sub" id="proposalsSub"></p>
+              </div>
+              <div class="head-actions">
+                <label class="row" style="font-size:12.5px;color:var(--muted);">
+                  Format
+                  <select id="proposalFormatCard" class="format-select" aria-label="Proposal format">
+                    <option value="docx">Word (.docx)</option>
+                    <option value="pdf">PDF (.pdf)</option>
+                  </select>
+                </label>
+                <button class="btn ghost small" id="regenerateProposalsBtn" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Regenerate
+                </button>
+              </div>
+            </div>
+            <div class="proposal-list" id="proposalsList"></div>
+            <div class="card-foot">
+              <span class="muted">Proposal documents saved in your workspace. Update the sender details in your profile before sending.</span>
+              <div class="spacer"></div>
+              <button class="btn ghost small" id="proposalsViewHistoryBtn" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>View in run history
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HISTORY ============ -->
+      <section class="view" id="view-history" aria-label="Run history">
+        <div class="history-layout">
+          <div class="card history-list-card">
+            <div class="card-head row">
+              <div>
+                <h2>Runs</h2>
+                <p class="card-sub" id="historySub">Every scrape and pipeline run.</p>
+              </div>
+              <button type="button" class="icon-btn" id="historyRefresh" aria-label="Refresh runs" title="Refresh runs">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+              </button>
+            </div>
+            <div class="segmented" id="historyFilter" role="group" aria-label="Filter runs">
+              <button type="button" data-filter="all" class="active">All</button>
+              <button type="button" data-filter="scrape">Scrapes</button>
+              <button type="button" data-filter="pipeline">Pipelines</button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+          </div>
+          <div class="card history-detail-card" id="historyDetailCard">
+            <div class="empty subtle" id="historyDetailEmpty">
+              <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></div>
+              <div>Select a run to view its results.</div>
+            </div>
+            <div id="historyDetail" hidden></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
 </div>
 
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<dialog class="dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+  <form class="dialog-inner" id="settingsForm" method="dialog">
+    <div class="dialog-head">
+      <h2 id="settingsTitle">Sender profile</h2>
+      <button type="button" class="icon-btn" id="closeSettings" aria-label="Close settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <p class="card-sub">Used in outreach drafts, proposals, and pipeline runs.</p>
+    <div class="field">
+      <label for="setName">Your name</label>
+      <input type="text" id="setName" autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="setCompany">Company</label>
+      <input type="text" id="setCompany" autocomplete="organization">
+    </div>
+    <div class="field">
+      <label for="setOffering">Service offering</label>
+      <textarea id="setOffering" rows="3" placeholder="e.g. Digital presence & website development for local businesses"></textarea>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="cancelSettings">Cancel</button>
+      <button type="submit" class="btn primary">Save profile</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
-const API = "/api";
+/* ================================================================
+   Lead Generator - workbench UI
+   ================================================================ */
+'use strict';
+
 const $ = (id) => document.getElementById(id);
-let currentJobId = null;
-let pollTimer = null;
-let currentTab = 'leads';
-let currentResults = [];
-let pipelineRuns = [];
-let currentPipelineJobId = null;
-
-// ================= Tab switching =================
-function switchTab(name) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  $(`tab${name[0].toUpperCase() + name.slice(1)}Content`).classList.remove('active');
-  $(`tab${name}`).classList.add('active');
-  $(`tab${name[0].toUpperCase() + name.slice(1)}Content`).classList.add('active');
-  currentTab = name;
-  if (name === 'jobs') loadJobs();
-  if (name === 'pipeline') loadPipelineRuns();
-}
-
-function toggleCollapsible(header) {
-  const body = header.nextElementSibling;
-  const chevron = header.querySelector('.chevron');
-  const isOpen = body.classList.contains('open');
-  body.classList.toggle('open');
-  chevron.classList.toggle('down');
-}
-
-// ================= Utilities =================
-function esc(t) {
-  if (t == null) return "";
-  const d = document.createElement("div");
-  d.textContent = String(t);
+const esc = (v) => {
+  if (v === null || v === undefined) return '';
+  const d = document.createElement('div');
+  d.textContent = String(v);
   return d.innerHTML;
-}
-function setStatus(cls, text) {
-  const b = $("statusBox");
-  b.className = "status show " + cls;
-  b.innerHTML = text;
-}
-function clearStatus() { $("statusBox").className = "status"; }
-function setPipeStatus(cls, text) {
-  const b = $("pipeStatusBox");
-  b.className = "status show " + cls;
-  b.innerHTML = text;
-}
-function clearPipeStatus() { $("pipeStatusBox").className = "status"; }
-function setStatusPill(text, live) {
-  $("statusText").textContent = text;
-  const d = $("statusDot");
-  d.classList.toggle("live", live);
-}
-function setRunning(text) {
-  $("startBtn").disabled = true;
-  $("startBtn").innerHTML = '<span class="spinner"></span>' + text;
-}
-function setPipeRunning(text) {
-  $("runPipelineBtn").disabled = true;
-  $("runPipelineBtn").innerHTML = '<span class="spinner"></span>' + text;
-}
-function setIdle() {
-  $("startBtn").disabled = false;
-  $("startBtn").textContent = "Start scrape";
-}
-function setPipeIdle() {
-  $("runPipelineBtn").disabled = false;
-  $("runPipelineBtn").textContent = "Run Pipeline";
-}
+};
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-function badge(kind, text) {
-  return `<span class="badge ${kind}">${esc(text)}</span>`;
-}
-function verdictChip(v) {
-  return `<span class="verdict ${v}">${esc(v)}</span>`;
-}
-function scoreHTML(v) {
-  return `<span class="score"><span class="score-bar"><span style="width:${Math.max(0, Math.min(100, v))}%"></span></span>${v}</span>`;
-}
+/* ---------- Icons / labels ---------- */
+const ANGLE_LABEL = {
+  website_gap: 'Website gap',
+  website_basic: 'Basic web presence',
+  decision_maker_partnership: 'Decision-maker partnership',
+  hospitality_digital: 'Hospitality digital',
+  general_partnership: 'General partnership',
+};
+const angleLabel = (a) => ANGLE_LABEL[a] || (a ? String(a).replace(/_/g, ' ') : 'N/A');
+const channelLabel = (c) => ({ email: 'Email', linkedin: 'LinkedIn', phone: 'Phone' }[c] || c || 'N/A');
+const verdictLabel = (v) => (v ? v.charAt(0).toUpperCase() + v.slice(1) : 'N/A');
 
-// ================= Leads (existing) =================
-function renderResults(results) {
-  const wrap = $("tableWrap");
-  const body = $("resultsBody");
-  body.innerHTML = "";
-
-  if (!results || !results.length) {
-    $("emptyState").classList.remove("hidden");
-    $("statsRow").classList.add("hidden");
-    wrap.style.display = "none";
-    $("countBadge").textContent = "No leads yet";
-    return;
-  }
-
-  $("emptyState").classList.add("hidden");
-  $("statsRow").classList.remove("hidden");
-  wrap.style.display = "table";
-
-  const validPhone = results.filter(r => r.phone_valid).length;
-  const withWeb = results.filter(r => r.website_valid || (r.website && r.website !== "N/A" && r.website !== "")).length;
-  const avg = Math.round(results.reduce((s, r) => s + (r.lead_score || 0), 0) / results.length);
-
-  $("statTotal").textContent = results.length;
-  $("statAvg").textContent = avg;
-  $("statPhone").textContent = validPhone;
-  $("statWeb").textContent = withWeb;
-  $("countBadge").textContent = `${results.length} lead${results.length !== 1 ? "s" : ""} · avg ${avg} · ${validPhone} phone valid`;
-
-  const filtered = getFiltered(results);
-  $("countBadge").textContent = `${filtered.length} of ${results.length} lead${results.length !== 1 ? "s" : ""} shown · avg ${avg}`;
-
-  filtered.forEach(b => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${scoreHTML(b.lead_score || 0)}</td>
-      <td>
-        <div class="lead-name">${esc(b.name)}</div>
-        <div class="lead-cat">${esc(b.category)}</div>
-      </td>
-      <td class="muted">${esc(b.address)}</td>
-      <td>${b.phone_valid ? badge("valid", "✓ phone") : badge("invalid", "— phone")}<br><span class="mono muted">${esc(b.phone)}</span></td>
-      <td>${b.website_valid ? badge("valid", "✓ live") : badge("invalid", "— site")}<br><span class="mono muted">${esc(b.website)}</span></td>
-      <td>${esc(b.rating)}</td>
-      <td>${esc(b.reviews)}</td>
-    `;
-    body.appendChild(tr);
-  });
-}
-let currentResults = [];
-function getFiltered(results) {
-  const q = ($("filterInput").value || "").trim().toLowerCase();
-  if (!q) return results;
-  return results.filter(r =>
-    [r.name, r.category, r.address, r.phone, r.website].join(" ").toLowerCase().includes(q)
-  );
-}
-function refreshResults() { renderResults(currentResults); }
-$("filterInput").addEventListener("input", refreshResults);
-
-// ================= Pipeline =================
-function renderPipelineRuns(runs) {
-  const wrap = $("pipeTableWrap");
-  const body = $("pipeResultsBody");
-  const empty = $("pipeEmptyState");
-  body.innerHTML = "";
-
-  if (!runs || !runs.length) {
-    wrap.style.display = "none";
-    empty.classList.remove("hidden");
-    $("pipeCountBadge").textContent = "No pipeline runs yet";
-    return;
-  }
-
-  empty.classList.add("hidden");
-  wrap.style.display = "table";
-  $("pipeCountBadge").textContent = `${runs.length} pipeline run${runs.length !== 1 ? "s" : ""}`;
-
-  runs.forEach(j => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td class="mono muted">${esc(j.id)}</td>
-      <td class="muted">${esc(j.google_maps_query || '—')}</td>
-      <td class="muted">${esc(j.linkedin_query || '—')}</td>
-      <td>${verdictChip(j.status)}</td>
-      <td>${j.pursue_leads || 0}</td>
-      <td>${j.proposals_generated || 0}</td>
-      <td class="mono muted">${new Date(j.created_at || j.created_at).toLocaleString()}</td>
-    `;
-    tr.onclick = () => loadPipelineDetail(j.id);
-    body.appendChild(tr);
-  });
-}
-
-async function loadPipelineRuns() {
-  try {
-    // Reuse jobs list filtered to pipeline type
-    const res = await fetch(`${API}/jobs`);
-    const jobs = await res.json();
-    const pipelines = jobs.filter(j => j.type === "pipeline");
-    pipelineRuns = pipelines;
-    renderPipelineRuns(pipelines);
-  } catch (e) { console.error(e); }
-}
-
-async function loadPipelineDetail(jobId) {
-  currentPipelineJobId = jobId;
-  $("pipeDetailView").classList.add("hidden");
-  $("pipeDetailContent").classList.remove("hidden");
-  try {
-    const res = await fetch(`${API}/pipeline/${jobId}`);
-    const job = await res.json();
-    const results = job.results || {};
-    const summary = results.summary || {};
-
-    $("detTotal").textContent = summary.total || 0;
-    $("detPursue").textContent = summary.pursue || 0;
-    $("detMonitor").textContent = summary.monitor || 0;
-    $("detSkip").textContent = summary.skip || 0;
-
-    // Fit results
-    const fitBody = $("detFitBody");
-    fitBody.innerHTML = "";
-    const fits = results.fit_results || [];
-    fits.forEach(f => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><div class="lead-name">${esc(f.lead_name)}</div></td>
-        <td class="muted">${esc(f.matched_industry || '')}</td>
-        <td>${scoreHTML(f.fit_score)}</td>
-        <td>${verdictChip(f.verdict)}</td>
-        <td class="muted">${esc(f.outreach_angle || '')}</td>
-        <td class="muted">${esc(f.decision_maker_name || '—')}</td>
-      `;
-      fitBody.appendChild(tr);
-    });
-
-    // Outreach messages
-    const outreachWrap = $("detOutreachWrap");
-    outreachWrap.innerHTML = "";
-    const messages = results.outreach_messages || [];
-    if (messages.length) {
-      messages.forEach(m => {
-        const card = document.createElement("div");
-        card.className = "msg-card";
-        card.innerHTML = `
-          <div class="msg-header">
-            <div class="msg-title">${esc(m.lead_name)}</div>
-            <div class="msg-meta">${esc(m.angle)} · ${esc(m.channel)}</div>
-          </div>
-          <div class="msg-body">${esc(m.body)}</div>
-          <div class="msg-actions">
-            <button class="btn secondary" style="font-size:.75rem; padding:6px 10px;" onclick="copyToClipboard(this, \`${esc(m.body).replace(/`/g, '\\`')}\`)">Copy</button>
-          </div>
-        `;
-        outreachWrap.appendChild(card);
-      });
-    } else {
-      outreachWrap.innerHTML = '<div class="empty" style="padding:20px;"><div class="big" style="font-size:1.2rem;">✉️</div><div>No outreach messages.</div></div>';
-    }
-
-    // Proposals
-    const proposalsWrap = $("detProposalsWrap");
-    proposalsWrap.innerHTML = "";
-    const paths = job.proposal_paths || [];
-    if (paths.length) {
-      paths.forEach(p => {
-        const fname = p.split(/[\\/]/).pop();
-        const card = document.createElement("div");
-        card.className = "prop-card";
-        card.innerHTML = `
-          <div class="prop-icon">📄</div>
-          <div class="prop-info">
-            <div class="prop-name">${esc(fname)}</div>
-            <div class="prop-meta">${esc(p)}</div>
-          </div>
-          <a href="${API}/download/proposal/${encodeURIComponent(fname)}" class="btn secondary" style="font-size:.75rem; padding:6px 12px; white-space:nowrap;">Download</a>
-        `;
-        proposalsWrap.appendChild(card);
-      });
-    } else {
-      proposalsWrap.innerHTML = '<div class="empty" style="padding:20px;"><div class="big" style="font-size:1.2rem;">📄</div><div>No proposals generated.</div></div>';
-    }
-
-    // Highlight in pipeline table
-    document.querySelectorAll("#pipeResultsBody tr").forEach(tr => {
-      // rows don't have dataset.id; we highlight by click only
-    });
-  } catch (e) { console.error(e); }
-}
-
-// ================= Fit Evaluation =================
-function renderFitResults(results) {
-  const wrap = $("fitTableWrap");
-  const body = $("fitResultsBody");
-  const empty = $("fitEmptyState");
-  body.innerHTML = "";
-
-  if (!results || !results.length) {
-    wrap.style.display = "none";
-    empty.classList.remove("hidden");
-    $("fitCountBadge").textContent = "No fit results yet";
-    return;
-  }
-
-  empty.classList.add("hidden");
-  wrap.style.display = "table";
-  $("fitCountBadge").textContent = `${results.length} lead${results.length !== 1 ? "s" : ""} evaluated`;
-
-  results.forEach(r => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><div class="lead-name">${esc(r.lead_name)}</div></td>
-      <td class="muted">${esc(r.matched_industry || '')}</td>
-      <td>${scoreHTML(r.fit_score)}</td>
-      <td>${verdictChip(r.verdict)}</td>
-      <td class="muted">${esc(r.priority)}</td>
-      <td class="muted">${esc(r.outreach_angle || '')}</td>
-      <td class="muted mono" style="max-width:300px;">${esc(r.reasons ? r.reasons.join('; ') : '')}</td>
-    `;
-    body.appendChild(tr);
-  });
-}
-
-let fitResultsCache = [];
-async function loadFitResults() {
-  // Fit results come from pipeline detail or last pipeline run
-  if (currentPipelineJobId) {
-    try {
-      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
-      const job = await res.json();
-      const results = job.results || {};
-      fitResultsCache = (results.fit_results || []).map(f => ({
-        lead_name: f.lead_name,
-        matched_industry: f.matched_industry,
-        fit_score: f.fit_score,
-        verdict: f.verdict,
-        priority: f.priority,
-        outreach_angle: f.outreach_angle,
-        reasons: f.reasons,
-      }));
-      renderFitResults(fitResultsCache);
-    } catch (e) { console.error(e); }
-  } else {
-    renderFitResults(fitResultsCache);
-  }
-}
-
-// ================= Outreach =================
-function renderOutreachMessages(messages) {
-  const wrap = $("outreachMessagesWrap");
-  const empty = $("outreachEmptyState");
-  wrap.innerHTML = "";
-
-  if (!messages || !messages.length) {
-    empty.classList.remove("hidden");
-    $("outreachCountBadge").textContent = "No messages yet";
-    return;
-  }
-
-  empty.classList.add("hidden");
-  $("outreachCountBadge").textContent = `${messages.length} message${messages.length !== 1 ? "s" : ""}`;
-
-  messages.forEach(m => {
-    const card = document.createElement("div");
-    card.className = "msg-card";
-    card.innerHTML = `
-      <div class="msg-header">
-        <div class="msg-title">${esc(m.lead_name)}</div>
-        <div class="msg-meta">${esc(m.angle)} · ${esc(m.channel)}</div>
-      </div>
-      <div class="msg-body">${esc(m.body)}</div>
-      <div class="msg-actions">
-        <button class="btn secondary" style="font-size:.75rem; padding:6px 10px;" onclick="copyToClipboard(this, \`${esc(m.body).replace(/`/g, '\\`')}\`)">Copy</button>
-      </div>
-    `;
-    wrap.appendChild(card);
-  });
-}
-
-let outreachCache = [];
-async function loadOutreachMessages() {
-  if (currentPipelineJobId) {
-    try {
-      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
-      const job = await res.json();
-      const results = job.results || {};
-      outreachCache = results.outreach_messages || [];
-      renderOutreachMessages(outreachCache);
-    } catch (e) { console.error(e); }
-  } else {
-    renderOutreachMessages(outreachCache);
-  }
-}
-
-// ================= Proposals =================
-function renderProposals(paths) {
-  const wrap = $("proposalsListWrap");
-  const empty = $("proposalsEmptyState");
-  wrap.innerHTML = "";
-
-  if (!paths || !paths.length) {
-    empty.classList.remove("hidden");
-    $("proposalCountBadge").textContent = "No proposals yet";
-    return;
-  }
-
-  empty.classList.add("hidden");
-  $("proposalCountBadge").textContent = `${paths.length} proposal${paths.length !== 1 ? "s" : ""}`;
-
-  paths.forEach(p => {
-    const fname = p.split(/[\\/]/).pop();
-    const card = document.createElement("div");
-    card.className = "prop-card";
-    card.innerHTML = `
-      <div class="prop-icon">📄</div>
-      <div class="prop-info">
-        <div class="prop-name">${esc(fname)}</div>
-        <div class="prop-meta">${esc(p)}</div>
-      </div>
-      <a href="${API}/download/proposal/${encodeURIComponent(fname)}" class="btn secondary" style="font-size:.75rem; padding:6px 12px; white-space:nowrap;">Download</a>
-    `;
-    wrap.appendChild(card);
-  });
-}
-
-let proposalsCache = [];
-async function loadProposals() {
-  if (currentPipelineJobId) {
-    try {
-      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
-      const job = await res.json();
-      proposalsCache = job.proposal_paths || [];
-      renderProposals(proposalsCache);
-    } catch (e) { console.error(e); }
-  } else {
-    renderProposals(proposalsCache);
-  }
-}
-
-// ================= Jobs =================
-function renderJobs(jobs) {
-  const list = $("jobList");
-  list.innerHTML = "";
-  if (!jobs.length) {
-    list.innerHTML = '<li style="cursor:default;color:var(--muted-2);font-size:.85rem;">No jobs yet.</li>';
-    return;
-  }
-  jobs.forEach(j => {
-    const li = document.createElement("li");
-    li.dataset.id = j.id;
-    if (j.id === currentJobId) li.classList.add("active");
-    const isPipe = j.type === "pipeline";
-    li.innerHTML = `
-      <div class="job-main">
-        <div class="job-title">${esc(j.query || j.google_maps_query || 'Pipeline run')}</div>
-        <div class="job-meta">${isPipe ? 'Pipeline Agent' : 'Google Maps Scrape'} · ${j.results_count} results · ${new Date(j.created_at).toLocaleString()}</div>
-      </div>
-      <span class="chip ${j.status}">${j.status}</span>
-      ${!isPipe ? '<button class="icon-btn small" title="View results">👁</button>' : ''}
-      ${j.status === "completed" && !isPipe ? '<button class="icon-btn small" title="Download CSV" data-dl="'+j.id+'">⬇</button>' : ''}
-      ${isPipe ? '<button class="icon-btn small" title="View pipeline" onclick="event.stopPropagation(); loadPipelineDetail(\'' + esc(j.id) + '\')">🤖</button>' : ''}
-    `;
-    li.onclick = (e) => {
-      if (e.target.closest("button")) return;
-      if (isPipe) {
-        loadPipelineDetail(j.id);
-      } else {
-        loadJob(j.id);
-      }
-    };
-    if (!isPipe) {
-      const viewBtn = li.querySelector("button[title='View results']");
-      if (viewBtn) viewBtn.onclick = (e) => { e.stopPropagation(); loadJob(j.id); };
-      const dl = li.querySelector("button[data-dl]");
-      if (dl) dl.onclick = (e) => { e.stopPropagation(); window.location.href = `${API}/download/${j.id}`; };
-    }
-    list.appendChild(li);
-  });
-}
-
-async function loadJobs() {
-  try {
-    const res = await fetch(`${API}/jobs`);
-    renderJobs(await res.json());
-  } catch (e) { console.error(e); }
-}
-
-async function loadJob(jobId) {
-  currentJobId = jobId;
-  document.querySelectorAll("#jobList li").forEach(li => li.classList.toggle("active", li.dataset.id === jobId));
-  clearStatus();
-  setStatusPill("Loading…", true);
-  try {
-    const res = await fetch(`${API}/scrape/${jobId}`);
-    const job = await res.json();
-    currentResults = job.results || [];
-    $("filterInput").classList.toggle("hidden", job.status !== "completed");
-    $("downloadBtn").classList.toggle("hidden", !(job.has_csv && job.status === "completed"));
-    renderResults(currentResults);
-
-    if (job.status === "completed") {
-      setStatusPill("Completed", false);
-      if (job.results_count === 0) {
-        setStatus("done", "✅ Completed — but no leads were returned (headless or bot detection). Try visible mode.");
-      } else {
-        setStatus("done", `✅ Completed — ${job.results_count} leads found.`);
-      }
-      loadJobs();
-    } else if (job.status === "failed") {
-      setStatusPill("Failed", false);
-      setStatus("error", `❌ Failed: ${job.error || "unknown error"}`);
-    } else {
-      setStatusPill("Running…", true);
-    }
-  } catch (e) { console.error(e); }
-}
-
-// ================= Start scrape (existing) =================
-async function startScrape(e) {
-  e.preventDefault();
-  const query = $("query").value.trim();
-  if (!query) return;
-
-  const maxResults = Math.min(500, Math.max(1, parseInt($("maxResults").value, 10) || 10));
-  const slowMo = Math.max(0, parseInt($("slowMo").value, 10) || 0);
-  const headless = $("headless").checked;
-
-  setRunning("Scraping…");
-  setStatusPill("Running…", true);
-
-  try {
-    const res = await fetch(`${API}/scrape`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query, max_results: maxResults, headless, slow_mo: slowMo }),
-    });
-    if (!res.ok) throw new Error("Failed to start scrape");
-    const data = await res.json();
-    currentJobId = data.job_id;
-
-    clearStatus();
-    setStatus("running", "<span class='spinner'></span>Browser launching and scraping in progress…");
-
-    pollTimer = setInterval(async () => {
-      try {
-        const job = await (await fetch(`${API}/scrape/${currentJobId}`)).json();
-        if (job.status === "completed") {
-          clearInterval(pollTimer);
-          setIdle();
-          setStatusPill("Completed", false);
-          currentResults = job.results || [];
-          $("filterInput").classList.toggle("hidden", job.results_count === 0);
-          $("downloadBtn").classList.toggle("hidden", !job.has_csv);
-          renderResults(currentResults);
-          if (job.results_count === 0) setStatus("done", "✅ Completed — no leads returned. (Headless mode is blocked by Google Maps; try visible mode.)");
-          else setStatus("done", `✅ Completed — ${job.results_count} leads found.`);
-          loadJobs();
-        } else if (job.status === "failed") {
-          clearInterval(pollTimer);
-          setIdle();
-          setStatusPill("Failed", false);
-          setStatus("error", `❌ Failed: ${job.error || "unknown error"}`);
-        } else {
-          setStatus("running", `<span class='spinner'></span>Scraping in progress… (${job.results_count} leads so far)`);
-        }
-      } catch (e) { console.error(e); }
-    }, 2000);
-  } catch (err) {
-    setIdle();
-    setStatusPill("Idle", false);
-    setStatus("error", `❌ Error: ${err.message}`);
-  }
-}
-
-// ================= Run pipeline =================
-async function runPipeline(e) {
-  e.preventDefault();
-  const gmQuery = $("gmQuery").value.trim();
-  const liQuery = $("liQuery").value.trim();
-  if (!gmQuery && !liQuery) {
-    setPipeStatus("error", "❌ Enter at least one query (Google Maps or LinkedIn)");
-    return;
-  }
-
-  setPipeRunning("Running pipeline…");
-  setPipeStatus("running", "<span class='spinner'></span>Pipeline executing: scrape → evaluate → outreach → propose…");
-
-  try {
-    const res = await fetch(`${API}/pipeline/run`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        google_maps_query: gmQuery || null,
-        linkedin_query: liQuery || null,
-        google_maps_max_results: parseInt($("gmMax").value, 10) || 50,
-        linkedin_max_results: parseInt($("liMax").value, 10) || 20,
-        headless: $("pipeHeadless").checked,
-        sender_name: $("senderName").value.trim() || "Your Name",
-        sender_company: $("senderCompany").value.trim() || "Your Agency",
-        service_offering: $("serviceOffering").value.trim() || null,
-        output_dir: "web/pipeline",
-      }),
-    });
-    if (!res.ok) throw new Error("Failed to start pipeline");
-    const data = await res.json();
-    const jobId = data.job_id;
-
-    // Poll for completion
-    const pipeTimer = setInterval(async () => {
-      try {
-        const job = await (await fetch(`${API}/pipeline/${jobId}`)).json();
-        if (job.status === "completed") {
-          clearInterval(pipeTimer);
-          setPipeIdle();
-          setPipeStatus("done", `✅ Pipeline complete — ${job.results_count} leads pursued, ${job.results?.proposal_paths?.length || 0} proposals.`);
-          loadPipelineRuns();
-          loadPipelineDetail(jobId);
-          loadFitResults();
-          loadOutreachMessages();
-          loadProposals();
-          // Switch to pipeline tab
-          switchTab('pipeline');
-        } else if (job.status === "failed") {
-          clearInterval(pipeTimer);
-          setPipeIdle();
-          setPipeStatus("failed", `❌ Failed: ${job.error || "unknown error"}`);
-        } else {
-          setPipeStatus("running", `<span class='spinner'></span>Pipeline running…`);
-        }
-      } catch (e) { console.error(e); }
-    }, 2000);
-  } catch (err) {
-    setPipeIdle();
-    setPipeStatus("error", `❌ Error: ${err.message}`);
-  }
-}
-
-// ================= Copy to clipboard =================
-window.copyToClipboard = function(btn, text) {
-  navigator.clipboard.writeText(text).then(() => {
-    const orig = btn.textContent;
-    btn.textContent = "Copied!";
-    setTimeout(() => btn.textContent = orig, 1500);
-  });
+/* ---------- Constants ---------- */
+const PROFILE_KEY = 'leadgen.profile.v2';
+const WORKSPACE_KEY = 'leadgen.workspace.v3';
+const DEFAULT_PROFILE = { sender_name: 'Partnership Team', sender_company: 'Your Agency', service_offering: '' };
+const DEFAULT_ICP = {
+  industries: 'restaurant, cafe, hotel, spa, salon, clinic, dental, medical, law, accounting, real estate, gym, fitness, retail, boutique, pharmacy, auto repair, plumbing, electrical, hvac, cleaning, logistics, construction',
+  locations: 'lagos, abuja, port harcourt, nigeria, new york, london, toronto',
+  minScore: 40,
+  preferNoWebsite: true,
+};
+const VIEW_META = {
+  leads: ['Leads', 'Find businesses from Google Maps and choose who to evaluate.'],
+  pipeline: ['Pipeline', 'Run the full scan → fit → outreach → proposal flow in one pass.'],
+  fit: ['Fit evaluation', 'Score each lead against your ideal customer profile.'],
+  outreach: ['Outreach', 'Draft personalized partnership messages for fits worth pursuing.'],
+  proposals: ['Proposals', 'Turn qualified leads into prepared partnership proposals.'],
+  history: ['Run history', 'Inspect results from any earlier scrape or pipeline run.'],
 };
 
-// ================= Clear buttons =================
-$("clearFitBtn").onclick = () => { fitResultsCache = []; renderFitResults([]); };
-$("clearOutreachBtn").onclick = () => { outreachCache = []; renderOutreachMessages([]); };
-$("clearProposalsBtn").onclick = () => { proposalsCache = []; renderProposals([]); };
+/* ---------- State ---------- */
+const state = {
+  view: 'leads',
+  leads: [],
+  leadsSource: null,
+  selectedLeads: new Set(),
+  fitLeads: [],
+  fitResults: [],
+  fitSummary: null,
+  outreachMessages: [],
+  proposals: [],
+  channel: 'email',
+  proposalFormat: 'docx',
+  profile: { ...DEFAULT_PROFILE },
+  fitCriteria: null,
+  lastPipeline: null,
+  history: [],
+  historyFilter: 'all',
+  selectedJobId: null,
+  selectedJobDetail: null,
+  pendingRunToOpen: null,
+};
 
-// ================= Form listeners =================
-$("scrapeForm").addEventListener("submit", startScrape);
-$("pipelineForm").addEventListener("submit", runPipeline);
-$("refreshBtn").addEventListener("click", () => { loadJobs(); loadPipelineRuns(); if (currentJobId) loadJob(currentJobId); if (currentPipelineJobId) loadPipelineDetail(currentPipelineJobId); });
+/* ---------- Persistence ---------- */
+function loadProfile() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+    if (saved && typeof saved === 'object') return { ...DEFAULT_PROFILE, ...saved };
+  } catch (e) { /* ignore */ }
+  return { ...DEFAULT_PROFILE };
+}
+function saveProfile() {
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) { /* ignore */ }
+}
+function saveWorkspace() {
+  try {
+    sessionStorage.setItem(WORKSPACE_KEY, JSON.stringify({
+      leads: state.leads,
+      leadsSource: state.leadsSource,
+      selectedLeads: Array.from(state.selectedLeads),
+      fitLeads: state.fitLeads,
+      fitResults: state.fitResults,
+      fitSummary: state.fitSummary,
+      outreachMessages: state.outreachMessages,
+      proposals: state.proposals,
+      channel: state.channel,
+      proposalFormat: state.proposalFormat,
+      fitCriteria: state.fitCriteria,
+      lastPipeline: state.lastPipeline,
+    }));
+  } catch (e) { /* ignore quota errors */ }
+}
+function loadWorkspace() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(WORKSPACE_KEY) || 'null');
+    if (!saved || typeof saved !== 'object') return;
+    state.leads = Array.isArray(saved.leads) ? saved.leads : [];
+    state.leadsSource = saved.leadsSource || null;
+    state.selectedLeads = new Set(Array.isArray(saved.selectedLeads) ? saved.selectedLeads.filter((i) => i >= 0 && i < state.leads.length) : state.leads.map((_, i) => i));
+    state.fitLeads = Array.isArray(saved.fitLeads) ? saved.fitLeads : [];
+    state.fitResults = Array.isArray(saved.fitResults) ? saved.fitResults : [];
+    state.fitSummary = saved.fitSummary || null;
+    state.outreachMessages = Array.isArray(saved.outreachMessages) ? saved.outreachMessages : [];
+    state.proposals = Array.isArray(saved.proposals) ? saved.proposals : [];
+    state.channel = saved.channel || 'email';
+    state.proposalFormat = saved.proposalFormat === 'pdf' ? 'pdf' : 'docx';
+    state.fitCriteria = saved.fitCriteria || null;
+    state.lastPipeline = saved.lastPipeline || null;
+  } catch (e) { /* ignore */ }
+}
 
-// ================= Boot =================
-loadJobs();
-loadPipelineRuns();
-setStatusPill("Idle", false);
+/* ---------- API helpers ---------- */
+async function apiGet(url) {
+  const res = await fetch(url);
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* ignore */ }
+  if (!res.ok) throw new Error((data && (data.detail || data.error)) || `Request failed (${res.status})`);
+  return data;
+}
+async function apiPost(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* ignore */ }
+  if (!res.ok) throw new Error((data && (data.detail || data.error)) || `Request failed (${res.status})`);
+  return data;
+}
+
+/* ---------- UI utilities ---------- */
+function toast(message, kind = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  const ic = kind === 'error' ? 'alert' : kind === 'success' ? 'check' : 'info';
+  el.innerHTML = `${icon(ic)}<span>${esc(message)}</span>`;
+  $('toasts').appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 260);
+  }, 4200);
+}
+
+function statusPill(status) {
+  const s = status || 'unknown';
+  return `<span class="status-pill ${esc(s)}"><span class="status-dot"></span>${esc(s)}</span>`;
+}
+
+function fmtDate(iso) {
+  if (!iso) return 'N/A';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function fmtFullDate(iso) {
+  if (!iso) return 'N/A';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'P';
+  return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+function splitList(value) {
+  return String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+function scoreHTML(value) {
+  const v = Number(value) || 0;
+  const w = Math.max(0, Math.min(100, v));
+  return `<span class="score"><span class="score-bar"><span style="width:${w}%"></span></span>${v}</span>`;
+}
+function statHTML(k, v, sub = '') {
+  return `<div class="stat"><div class="stat-k">${esc(k)}</div><div class="stat-v">${esc(v)}${sub ? ` <small>${esc(sub)}</small>` : ''}</div></div>`;
+}
+
+/* ---------- Progress boxes ---------- */
+function setProgressBox(boxId, textId, kind, text) {
+  const box = $(boxId);
+  box.hidden = false;
+  box.className = `progress ${kind}`;
+  const iconWrap = box.querySelector('.progress-icon');
+  const ic = kind === 'running' ? '<span class="spinner"></span>'
+    : kind === 'error' || kind === 'warn' ? icon('alert')
+    : icon('check');
+  iconWrap.innerHTML = ic;
+  $(textId).textContent = text;
+  const bar = box.querySelector('.progress-bar');
+  if (bar) bar.hidden = kind !== 'running';
+}
+
+/* ---------- Profile ---------- */
+function renderProfile() {
+  const p = state.profile;
+  const name = p.sender_name || DEFAULT_PROFILE.sender_name;
+  const company = p.sender_company || DEFAULT_PROFILE.sender_company;
+  $('profileName').textContent = name;
+  $('profileCompany').textContent = company;
+  $('profileAvatar').textContent = initials(name);
+  const line = $('pipelineProfileLine');
+  if (line) {
+    line.innerHTML = `Using sender profile: <strong>${esc(name)}</strong> · ${esc(company)} <button type="button" class="link-btn" data-open-settings>Edit</button>`;
+  }
+}
+function openSettings() {
+  $('setName').value = state.profile.sender_name || '';
+  $('setCompany').value = state.profile.sender_company || '';
+  $('setOffering').value = state.profile.service_offering || '';
+  $('settingsDialog').showModal();
+}
+
+/* ---------- Flow + nav ---------- */
+function pursueCount() {
+  return state.fitResults.filter((r) => r.verdict === 'pursue').length;
+}
+function updateFlow() {
+  const bar = $('flowBar');
+  const leadsOn = state.leads.length > 0;
+  const fitOn = state.fitResults.length > 0;
+  const outreachOn = state.outreachMessages.length > 0;
+  const proposalsOn = state.proposals.length > 0;
+  const steps = [
+    ['leads', 'Source', leadsOn ? `${state.leads.length} lead${state.leads.length === 1 ? '' : 's'}` : 'No leads yet', leadsOn],
+    ['fit', 'Fit', fitOn ? `${pursueCount()} to pursue` : 'Not evaluated', fitOn],
+    ['outreach', 'Outreach', outreachOn ? `${state.outreachMessages.length} draft${state.outreachMessages.length === 1 ? '' : 's'}` : 'Not drafted', outreachOn],
+    ['proposals', 'Proposals', proposalsOn ? `${state.proposals.length} prepared` : 'None yet', proposalsOn],
+  ];
+  bar.innerHTML = steps.map(([key, label, meta, done], i) => {
+    const current = state.view === key;
+    const cls = `flow-step${current ? ' current' : ''}${done ? ' done' : ''}`;
+    return `<li><button type="button" class="${cls}" data-view="${key}" ${current ? 'aria-current="step"' : ''}>
+      <span class="flow-index">${done && !current ? icon('check') : i + 1}</span>
+      <span class="flow-text"><span class="flow-label">${esc(label)}</span><span class="flow-meta">${esc(meta)}</span></span>
+    </button></li>`;
+  }).join('');
+}
+function updateNavCounts() {
+  $('navLeadsCount').textContent = state.leads.length ? String(state.leads.length) : '';
+  $('navFitCount').textContent = state.fitResults.length ? String(pursueCount()) : '';
+  $('navOutreachCount').textContent = state.outreachMessages.length ? String(state.outreachMessages.length) : '';
+  $('navProposalsCount').textContent = state.proposals.length ? String(state.proposals.length) : '';
+}
+
+/* ---------- View switching ---------- */
+function showView(view) {
+  if (!VIEW_META[view]) view = 'leads';
+  state.view = view;
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
+  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.view === view));
+  $('pageTitle').textContent = VIEW_META[view][0];
+  $('pageSubtitle').textContent = VIEW_META[view][1];
+  const inSequence = ['leads', 'fit', 'outreach', 'proposals'].includes(view);
+  $('flowBar').hidden = !inSequence;
+
+  if (view === 'leads') renderLeads();
+  else if (view === 'pipeline') renderPipeline();
+  else if (view === 'fit') renderFit();
+  else if (view === 'outreach') renderOutreach();
+  else if (view === 'proposals') renderProposals();
+  else if (view === 'history') loadHistory();
+
+  updateFlow();
+  updateNavCounts();
+  window.scrollTo({ top: 0 });
+}
+
+/* ================================================================
+   LEADS
+   ================================================================ */
+function leadTableRowsHTML(leads, selectable) {
+  return leads.map((l, idx) => {
+    const phoneValid = !!l.phone_valid;
+    const webOk = !!l.website_valid;
+    const website = l.website && l.website !== 'N/A' ? l.website : 'No website';
+    const rating = l.rating === 'N/A' || l.rating === null || l.rating === undefined || l.rating === '' ? 'N/A' : l.rating;
+    const reviews = l.reviews === 'N/A' || l.reviews === null || l.reviews === undefined || l.reviews === '' ? '' : ` (${l.reviews})`;
+    const phone = l.phone && l.phone !== 'N/A' ? l.phone : 'No phone';
+    const checked = selectable && state.selectedLeads.has(idx) ? ' checked' : '';
+    return `<tr>
+      ${selectable ? `<td><input type="checkbox" data-lead-idx="${idx}" aria-label="Select ${esc(l.name || 'lead')}"${checked}></td>` : ''}
+      <td>
+        <div class="lead-name">${esc(l.name || 'Unnamed business')}</div>
+        <div class="lead-sub">${esc(l.address || '')}</div>
+      </td>
+      <td>${esc(l.category || 'N/A')}</td>
+      <td>
+        <div class="contact-line"><span class="dot ${phoneValid ? 'ok' : 'off'}" title="${phoneValid ? 'Valid phone' : 'Unverified phone'}"></span><span>${esc(phone)}</span></div>
+        <div class="contact-line"><span class="dot ${webOk ? 'ok' : 'off'}" title="${webOk ? 'Live website' : 'No live website'}"></span><span>${esc(website)}</span></div>
+      </td>
+      <td>${esc(rating)}${esc(reviews)}</td>
+      <td>${scoreHTML(l.lead_score)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function leadsStatsHTML(leads) {
+  const total = leads.length;
+  const avg = total ? Math.round(leads.reduce((s, l) => s + (Number(l.lead_score) || 0), 0) / total) : 0;
+  const validPhone = leads.filter((l) => l.phone_valid).length;
+  const withWeb = leads.filter((l) => l.website && l.website !== 'N/A').length;
+  return statHTML('Total leads', total) + statHTML('Avg score', avg) + statHTML('Phone valid', validPhone) + statHTML('With website', withWeb);
+}
+
+function selectedLeadsList() {
+  return state.leads.filter((_, i) => state.selectedLeads.has(i));
+}
+function updateLeadsSelectionUI() {
+  const n = state.selectedLeads.size;
+  const total = state.leads.length;
+  $('leadsSelectedNote').textContent = `${n} of ${total} selected`;
+  $('evaluateSelectedLabel').textContent = `Evaluate fit (${n})`;
+  $('evaluateSelectedBtn').disabled = n === 0;
+  const all = $('selectAllLeads');
+  all.checked = total > 0 && n === total;
+  all.indeterminate = n > 0 && n < total;
+}
+function setLeads(leads, source) {
+  state.leads = leads || [];
+  state.leadsSource = source || null;
+  state.selectedLeads = new Set(state.leads.map((_, i) => i));
+  state.fitLeads = [];
+  state.fitResults = [];
+  state.fitSummary = null;
+  state.outreachMessages = [];
+  state.proposals = [];
+  saveWorkspace();
+}
+
+function renderLeads() {
+  const has = state.leads.length > 0;
+  $('leadsEmpty').hidden = has;
+  $('scrapeResultCard').hidden = !has;
+  if (has) {
+    const src = state.leadsSource || {};
+    $('leadsTitle').textContent = src.query ? `Results: ${src.query}` : 'Results';
+    $('leadsSub').textContent = `${state.leads.length} business${state.leads.length === 1 ? '' : 'es'} loaded${src.type === 'pipeline' ? ' from the pipeline run' : ''}. Select the leads you want to score.`;
+    const dl = $('leadsDownload');
+    if (src.jobId && src.has_csv) {
+      dl.href = `/api/download/${encodeURIComponent(src.jobId)}`;
+      dl.hidden = false;
+    } else {
+      dl.hidden = true;
+    }
+    $('leadsStats').innerHTML = leadsStatsHTML(state.leads);
+    $('leadsBody').innerHTML = leadTableRowsHTML(state.leads, true);
+    updateLeadsSelectionUI();
+  }
+  updateFlow();
+  updateNavCounts();
+}
+
+async function pollScrape(jobId) {
+  let elapsed = 0;
+  while (true) {
+    await sleep(1500);
+    elapsed += 1.5;
+    let job;
+    try {
+      job = await apiGet(`/api/scrape/${jobId}`);
+    } catch (e) {
+      setProgressBox('scrapeProgress', 'scrapeProgressText', 'error', e.message);
+      setScrapeButton(false);
+      return;
+    }
+    if (job.status === 'completed') {
+      setScrapeButton(false);
+      const leads = job.results || [];
+      if (leads.length) {
+        setLeads(leads, { jobId: job.id, query: job.query || '', has_csv: !!job.has_csv });
+        setProgressBox('scrapeProgress', 'scrapeProgressText', 'success', `Scrape complete. ${leads.length} lead${leads.length === 1 ? '' : 's'} loaded.`);
+        showView('leads');
+        toast(`${leads.length} lead${leads.length === 1 ? '' : 's'} loaded.`, 'success');
+      } else {
+        setLeads([], { jobId: job.id, query: job.query || '', has_csv: false });
+        const noResultMsg = job.headless
+          ? 'Scrape finished with no results. Google Maps often blocks headless sessions. Turn on Visible browser and run again.'
+          : 'Scrape finished but Google Maps returned no businesses for this query. Try a broader query or a nearby area.';
+        setProgressBox('scrapeProgress', 'scrapeProgressText', 'warn', noResultMsg);
+        showView('leads');
+        toast('Scrape finished with no results.', 'error');
+      }
+      return;
+    }
+    if (job.status === 'failed') {
+      setScrapeButton(false);
+      setProgressBox('scrapeProgress', 'scrapeProgressText', 'error', job.error || 'Scrape failed.');
+      return;
+    }
+    setProgressBox('scrapeProgress', 'scrapeProgressText', 'running', `Scraping Google Maps… ${Math.round(elapsed)}s elapsed.`);
+  }
+}
+function setScrapeButton(busy) {
+  const btn = $('scrapeBtn');
+  btn.disabled = busy;
+  btn.innerHTML = busy
+    ? `<span class="spinner" style="border-top-color:#fff;border-color:rgba(255,255,255,.35);border-top-color:#fff;"></span>Scraping…`
+    : `${icon('search')}Run scrape`;
+}
+async function startScrape(e) {
+  e.preventDefault();
+  const query = $('scrapeQuery').value.trim();
+  if (!query) return;
+  setScrapeButton(true);
+  setProgressBox('scrapeProgress', 'scrapeProgressText', 'running', 'Starting browser and opening Google Maps…');
+  try {
+    const res = await apiPost('/api/scrape', {
+      query,
+      max_results: clamp(parseInt($('scrapeMax').value, 10) || 10, 1, 500),
+      slow_mo: Math.max(0, parseInt($('scrapeSlow').value, 10) || 0),
+      headless: !$('scrapeVisible').checked,
+    });
+    pollScrape(res.job_id);
+  } catch (err) {
+    setScrapeButton(false);
+    setProgressBox('scrapeProgress', 'scrapeProgressText', 'error', err.message);
+    toast(err.message, 'error');
+  }
+}
+
+/* ================================================================
+   FIT EVALUATION
+   ================================================================ */
+function currentFitLeads() {
+  return state.fitLeads && state.fitLeads.length ? state.fitLeads : state.leads;
+}
+function pursueLeads() {
+  const names = new Set(state.fitResults.filter((r) => r.verdict === 'pursue').map((r) => r.lead_name));
+  return currentFitLeads().filter((l) => names.has(l.name));
+}
+function applyIcpToForm() {
+  const c = state.fitCriteria || {
+    industries: DEFAULT_ICP.industries,
+    locations: DEFAULT_ICP.locations,
+    minScore: DEFAULT_ICP.minScore,
+    preferNoWebsite: DEFAULT_ICP.preferNoWebsite,
+  };
+  $('icpIndustries').value = c.industries;
+  $('icpLocations').value = c.locations;
+  $('icpMinScore').value = c.minScore;
+  $('icpPreferNoSite').checked = !!c.preferNoWebsite;
+}
+function readIcp() {
+  const industries = $('icpIndustries').value.trim();
+  const locations = $('icpLocations').value.trim();
+  const minScore = clamp(parseInt($('icpMinScore').value, 10) || 0, 0, 100);
+  const preferNoWebsite = $('icpPreferNoSite').checked;
+  state.fitCriteria = { industries, locations, minScore, preferNoWebsite };
+  const icp = { min_lead_score: minScore, prefer_no_website: preferNoWebsite };
+  const ind = splitList(industries);
+  const loc = splitList(locations);
+  if (ind.length) icp.target_industries = ind;
+  if (loc.length) icp.target_locations = loc;
+  return icp;
+}
+
+function fitRowsHTML(fits, leads) {
+  const byName = new Map((leads || []).map((l) => [l.name, l]));
+  return fits.map((f) => {
+    const lead = byName.get(f.lead_name);
+    const industry = f.matched_industry || (lead && lead.category) || '';
+    const reasons = (f.reasons || []).slice(0, 3).map(esc).join('<br>');
+    const dm = f.decision_maker_name
+      ? `${esc(f.decision_maker_name)}${f.decision_maker_title ? `<div class="lead-sub">${esc(f.decision_maker_title)}</div>` : ''}`
+      : '<span class="muted">N/A</span>';
+    return `<tr>
+      <td>
+        <div class="lead-name">${esc(f.lead_name || 'Unnamed')}</div>
+        ${industry ? `<div class="lead-sub">${esc(industry)}</div>` : ''}
+      </td>
+      <td>${scoreHTML(f.fit_score)}</td>
+      <td><span class="verdict ${esc(f.verdict || 'skip')}">${esc(verdictLabel(f.verdict))}</span></td>
+      <td>${f.outreach_angle ? `<span class="tag">${esc(angleLabel(f.outreach_angle))}</span>` : '<span class="muted">N/A</span>'}</td>
+      <td><div class="reasons">${reasons || '<span class="muted">N/A</span>'}</div></td>
+      <td>${dm}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFit() {
+  const leads = currentFitLeads();
+  const hasLeads = leads.length > 0;
+  const hasResults = state.fitResults.length > 0;
+
+  $('fitEmpty').hidden = hasLeads || hasResults;
+  $('fitWorkspace').hidden = !(hasLeads || hasResults);
+  $('fitResultsCard').hidden = !hasResults;
+
+  const details = $('icpDetails');
+  const runLbl = $('runFitLabel');
+  if (runLbl) {
+    runLbl.textContent = hasLeads ? `Evaluate ${leads.length} lead${leads.length === 1 ? '' : 's'}` : 'Evaluate leads';
+  }
+
+  if (!hasResults) {
+    $('icpDetails').open = true;
+    updateFlow();
+    updateNavCounts();
+    return;
+  }
+
+  const summary = state.fitSummary || {};
+  const total = state.fitResults.length;
+  const pursue = state.fitResults.filter((r) => r.verdict === 'pursue').length;
+  const monitor = state.fitResults.filter((r) => r.verdict === 'monitor').length;
+  const skip = state.fitResults.filter((r) => r.verdict === 'skip').length;
+  const avg = summary.avg_fit_score !== undefined
+    ? summary.avg_fit_score
+    : Math.round(state.fitResults.reduce((s, r) => s + (Number(r.fit_score) || 0), 0) / (total || 1));
+
+  $('fitSub').textContent = `${total} lead${total === 1 ? '' : 's'} scored against your ideal customer profile.`;
+  $('fitStats').innerHTML =
+    statHTML('Evaluated', total) +
+    statHTML('Pursue', pursue) +
+    statHTML('Monitor', monitor) +
+    statHTML('Skip', skip) +
+    statHTML('Avg fit', avg);
+  $('fitBody').innerHTML = fitRowsHTML(state.fitResults, leads);
+  $('fitFootNote').textContent = pursue
+    ? `${pursue} lead${pursue === 1 ? '' : 's'} worth pursuing. Continue when you are ready to draft outreach.`
+    : 'No leads reached pursue. Open ICP criteria to adjust the cut-off or target markets.';
+  $('toOutreachBtn').disabled = pursue === 0;
+  $('toOutreachLabel').textContent = state.outreachMessages.length ? 'View outreach drafts' : 'Continue to outreach';
+  updateFlow();
+  updateNavCounts();
+}
+
+async function runFit(leads) {
+  const list = leads && leads.length ? leads : currentFitLeads();
+  if (!list.length) {
+    toast('Select at least one lead to evaluate.', 'error');
+    return;
+  }
+  const btn = $('runFitBtn');
+  const prevLabel = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="border-top-color:#fff;"></span>Evaluating…`;
+  try {
+    const icp = readIcp();
+    const res = await apiPost('/api/fit/evaluate', {
+      leads_json: JSON.stringify(list),
+      icp_json: JSON.stringify(icp),
+    });
+    state.fitLeads = list;
+    state.fitResults = res.results || [];
+    state.fitSummary = res.summary || null;
+    state.outreachMessages = [];
+    state.proposals = [];
+    saveWorkspace();
+    $('icpDetails').open = false;
+    showView('fit');
+    toast(`Evaluated ${res.total_leads || list.length} leads: ${(res.summary && res.summary.pursue) || 0} worth pursuing.`, 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = prevLabel;
+  }
+}
+
+/* ================================================================
+   OUTREACH
+   ================================================================ */
+function messageCardHTML(m, idx) {
+  const meta = [m.lead_category, m.lead_location].filter(Boolean).map(esc).join(' · ');
+  return `<article class="message-card">
+    <div class="message-head">
+      <div>
+        <h3>${esc(m.lead_name || 'Lead')}</h3>
+        ${meta ? `<div class="message-meta">${meta}</div>` : ''}
+      </div>
+      <div class="tag-row">
+        <span class="tag">${esc(angleLabel(m.angle))}</span>
+        <span class="tag subtle">${esc(channelLabel(m.channel))}</span>
+      </div>
+    </div>
+    ${m.subject ? `<div class="message-subject"><span class="label">Subject</span>${esc(m.subject)}</div>` : ''}
+    <pre class="message-body">${esc(m.body || '')}</pre>
+    <div class="message-foot">
+      ${m.contact_name ? `<span class="contact-chip">${icon('user')}${esc(m.contact_name)}${m.contact_title ? `, ${esc(m.contact_title)}` : ''}</span>` : '<span class="muted" style="font-size:12px;">No named contact</span>'}
+      <button type="button" class="btn ghost small copy-btn" data-copy="${idx}">${icon('copy')}Copy</button>
+    </div>
+  </article>`;
+}
+
+function renderOutreach() {
+  const hasFit = state.fitResults.length > 0;
+  $('outreachEmpty').hidden = hasFit;
+  $('outreachControls').hidden = !hasFit;
+  if (!hasFit) {
+    updateFlow();
+    updateNavCounts();
+    return;
+  }
+
+  const pursueFits = state.fitResults.filter((r) => r.verdict === 'pursue');
+  const pursue = pursueLeads();
+  const ready = pursueFits.length > 0 && pursue.length > 0;
+  const messages = state.outreachMessages;
+
+  $('outreachSub').textContent = ready
+    ? `${pursue.length} pursue lead${pursue.length === 1 ? '' : 's'} ready for personalized outreach.`
+    : 'No leads are marked pursue yet. Adjust the ICP criteria or evaluate more leads.';
+  $('outreachChannel').value = state.channel;
+  $('outreachProposalFormat').value = state.proposalFormat === 'pdf' ? 'pdf' : 'docx';
+  $('outreachNotice').hidden = ready;
+  $('outreachBlank').hidden = !ready || messages.length > 0;
+  $('outreachList').hidden = messages.length === 0;
+  $('outreachList').innerHTML = messages.map((m, i) => messageCardHTML(m, i)).join('');
+
+  const genBtn = $('outreachGenerateBtn');
+  genBtn.disabled = !ready;
+  genBtn.innerHTML = `${icon(messages.length ? 'refresh' : 'mail')}${messages.length ? 'Regenerate' : 'Generate outreach'}`;
+  $('toProposalsBtn').disabled = !ready;
+  updateFlow();
+  updateNavCounts();
+}
+
+async function generateOutreach() {
+  const pursue = pursueLeads();
+  const fits = state.fitResults.filter((r) => r.verdict === 'pursue');
+  if (!pursue.length || !fits.length) {
+    toast('No pursue leads available yet.', 'error');
+    return false;
+  }
+  const btn = $('outreachGenerateBtn');
+  btn.disabled = true;
+  const prev = btn.innerHTML;
+  btn.innerHTML = `<span class="spinner"></span>Writing…`;
+  try {
+    const p = state.profile;
+    const res = await apiPost('/api/outreach/generate', {
+      leads_json: JSON.stringify(pursue),
+      fit_results_json: JSON.stringify(fits),
+      channel: state.channel,
+      sender_name: p.sender_name || DEFAULT_PROFILE.sender_name,
+      sender_company: p.sender_company || DEFAULT_PROFILE.sender_company,
+    });
+    state.outreachMessages = res.messages || [];
+    saveWorkspace();
+    renderOutreach();
+    toast(`Wrote ${state.outreachMessages.length} outreach draft${state.outreachMessages.length === 1 ? '' : 's'}.`, 'success');
+    return true;
+  } catch (err) {
+    toast(err.message, 'error');
+    return false;
+  } finally {
+    btn.disabled = false;
+    renderOutreach();
+  }
+}
+
+async function goToOutreach() {
+  if (!state.outreachMessages.length && state.fitResults.some((r) => r.verdict === 'pursue')) {
+    await generateOutreach();
+  }
+  showView('outreach');
+}
+
+/* ================================================================
+   PROPOSALS
+   ================================================================ */
+function leadFromProposalFile(file) {
+  let name = String(file || '').replace(/\.(docx|pdf)$/i, '');
+  name = name.replace(/^proposal_/, '');
+  name = name.replace(/_\d{8}_\d{6}$/, '');
+  return name.replace(/_/g, ' ') || 'Proposal';
+}
+function proposalCardHTML(path) {
+  const file = String(path || '').split(/[\\/]/).pop();
+  return `<article class="proposal-card">
+    <div class="proposal-icon">${icon('file')}</div>
+    <div class="proposal-info">
+      <h3>${esc(leadFromProposalFile(file))}</h3>
+      <p title="${esc(path)}">${esc(file)}</p>
+    </div>
+    <a class="btn primary small" href="/api/download/proposal/${encodeURIComponent(file)}" download>
+      ${icon('download')}Download
+    </a>
+  </article>`;
+}
+function proposalsListHTML(paths) {
+  return (paths || []).map(proposalCardHTML).join('');
+}
+
+function renderProposals() {
+  const paths = state.proposals;
+  const has = paths.length > 0;
+  const pursueFits = state.fitResults.filter((r) => r.verdict === 'pursue');
+  const pursue = pursueLeads();
+  const can = pursueFits.length > 0 && pursue.length > 0;
+
+  $('proposalsEmpty').hidden = has;
+  $('proposalsCard').hidden = !has;
+  const fmt = state.proposalFormat === 'pdf' ? 'pdf' : 'docx';
+  $('proposalFormatEmpty').value = fmt;
+  $('proposalFormatCard').value = fmt;
+  $('outreachProposalFormat').value = fmt;
+
+  if (!has) {
+    $('emptyProposalsBtn').hidden = !can;
+    $('proposalFormatEmptyWrap').hidden = !can;
+    $('proposalsEmptyText').textContent = can
+      ? `${pursueFits.length} pursue lead${pursueFits.length === 1 ? '' : 's'} ready. Choose a format and generate tailored proposals.`
+      : 'Proposals are prepared from leads marked pursue. Complete a fit evaluation first.';
+    updateFlow();
+    updateNavCounts();
+    return;
+  }
+  $('proposalsSub').textContent = `${paths.length} proposal${paths.length === 1 ? '' : 's'} prepared for your pursue leads.`;
+  $('proposalsList').innerHTML = proposalsListHTML(paths);
+  updateFlow();
+  updateNavCounts();
+}
+
+async function generateProposals() {
+  const pursue = pursueLeads();
+  const pursueFits = state.fitResults.filter((r) => r.verdict === 'pursue');
+  if (!pursue.length || !pursueFits.length) {
+    toast('No pursue leads to prepare proposals for.', 'error');
+    return;
+  }
+  const p = state.profile;
+  const btn = $('toProposalsBtn');
+  const prev = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="border-top-color:#fff;"></span>Preparing…`;
+  try {
+    const res = await apiPost('/api/proposals/generate', {
+      leads_json: JSON.stringify(pursue),
+      fit_results_json: JSON.stringify(pursueFits),
+      sender_name: p.sender_name || DEFAULT_PROFILE.sender_name,
+      sender_company: p.sender_company || DEFAULT_PROFILE.sender_company,
+      service_offering: p.service_offering || null,
+      format: state.proposalFormat === 'pdf' ? 'pdf' : 'docx',
+      output_dir: 'web/proposals',
+    });
+    state.proposals = res.proposal_paths || [];
+    saveWorkspace();
+    showView('proposals');
+    toast(`Prepared ${state.proposals.length} ${state.proposalFormat === 'pdf' ? 'PDF' : 'Word'} proposal${state.proposals.length === 1 ? '' : 's'}.`, 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = prev;
+  }
+}
+
+/* ================================================================
+   PIPELINE
+   ================================================================ */
+function pipelineTitle(job) {
+  return [job && job.google_maps_query, job && job.linkedin_query].filter(Boolean).join(' · ') || 'Pipeline run';
+}
+
+function applyPipelineJob(job) {
+  const results = job.results || {};
+  const fitResults = results.fit_results || [];
+  let leads = results.leads || [];
+  if (!leads.length && fitResults.length) {
+    leads = fitResults.map((f) => ({
+      name: f.lead_name,
+      category: f.matched_industry || '',
+      address: '',
+      phone: 'N/A', phone_valid: false,
+      website: 'N/A', website_valid: false,
+      rating: 'N/A', reviews: 'N/A', lead_score: 0,
+      source: 'pipeline',
+    }));
+  }
+  const label = pipelineTitle(job);
+  state.leads = leads;
+  state.leadsSource = { jobId: job.id, query: label, has_csv: !!job.has_csv, type: 'pipeline' };
+  state.selectedLeads = new Set(leads.map((_, i) => i));
+  state.fitLeads = leads;
+  state.fitResults = fitResults;
+  state.fitSummary = results.summary || null;
+  state.outreachMessages = results.outreach_messages || [];
+  state.proposals = job.proposal_paths || [];
+  state.lastPipeline = {
+    jobId: job.id,
+    summary: results.summary || {},
+    proposals: (job.proposal_paths || []).length,
+    created_at: job.completed_at || job.created_at || new Date().toISOString(),
+  };
+  saveWorkspace();
+  updateFlow();
+  updateNavCounts();
+}
+
+function renderPipeline() {
+  renderProfile();
+  const lp = state.lastPipeline;
+  $('pipelineResultCard').hidden = !lp;
+  if (!lp) return;
+  const s = lp.summary || {};
+  const total = s.total !== undefined ? s.total : (s.pursue || 0) + (s.monitor || 0) + (s.skip || 0);
+  const html = `
+    <div class="stat-row">
+      ${statHTML('Leads scanned', total)}
+      ${statHTML('Pursue', s.pursue || 0)}
+      ${statHTML('Monitor', s.monitor || 0)}
+      ${statHTML('Proposals', lp.proposals || 0)}
+    </div>
+    <div class="card-foot" style="margin-top:0;">
+      <span class="muted">Completed ${esc(fmtDate(lp.created_at))}</span>
+      <div class="spacer"></div>
+      <button type="button" class="btn ghost small" data-view="fit">${icon('target')}Review fit</button>
+      <button type="button" class="btn ghost small" data-view="outreach">${icon('mail')}Review outreach</button>
+      <button type="button" class="btn ghost small" data-view="proposals">${icon('file')}Review proposals</button>
+      ${lp.jobId ? `<button type="button" class="btn ghost small" data-open-run="${esc(lp.jobId)}">${icon('clock')}Inspect run</button>` : ''}
+    </div>`;
+  $('pipelineResultBody').innerHTML = html;
+}
+
+function setPipelineButton(busy) {
+  const btn = $('pipelineBtn');
+  btn.disabled = busy;
+  btn.innerHTML = busy
+    ? `<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff;"></span>Running…`
+    : `${icon('zap')}Run pipeline`;
+}
+
+async function startPipeline(e) {
+  e.preventDefault();
+  const gm = $('pipeGm').value.trim();
+  const li = $('pipeLi').value.trim();
+  if (!gm && !li) {
+    toast('Enter a Google Maps query, a LinkedIn query, or both.', 'error');
+    return;
+  }
+  const p = state.profile;
+  setPipelineButton(true);
+  setProgressBox('pipelineProgress', 'pipelineProgressText', 'running', 'Starting pipeline: scanning sources, scoring fit, writing outreach and proposals…');
+  try {
+    const res = await apiPost('/api/pipeline/run', {
+      google_maps_query: gm || null,
+      linkedin_query: li || null,
+      google_maps_max_results: clamp(parseInt($('pipeGmMax').value, 10) || 20, 1, 500),
+      linkedin_max_results: clamp(parseInt($('pipeLiMax').value, 10) || 10, 1, 100),
+      headless: !$('pipeVisible').checked,
+      sender_name: p.sender_name || DEFAULT_PROFILE.sender_name,
+      sender_company: p.sender_company || DEFAULT_PROFILE.sender_company,
+      service_offering: p.service_offering || null,
+      proposal_format: $('pipeFormat').value === 'pdf' ? 'pdf' : 'docx',
+      output_dir: 'web/pipeline',
+    });
+    const jobId = res.job_id;
+    let elapsed = 0;
+    while (true) {
+      await sleep(2000);
+      elapsed += 2;
+      let job;
+      try {
+        job = await apiGet(`/api/pipeline/${jobId}`);
+      } catch (err) {
+        setProgressBox('pipelineProgress', 'pipelineProgressText', 'error', err.message);
+        break;
+      }
+      if (job.status === 'completed') {
+        applyPipelineJob(job);
+        $('pipelineProgress').hidden = true;
+        renderPipeline();
+        showView('pipeline');
+        toast(`Pipeline finished: ${job.results_count || 0} lead${(job.results_count || 0) === 1 ? '' : 's'} pursued, ${(job.proposal_paths || []).length} proposal${(job.proposal_paths || []).length === 1 ? '' : 's'}.`, 'success');
+        break;
+      }
+      if (job.status === 'failed') {
+        setProgressBox('pipelineProgress', 'pipelineProgressText', 'error', job.error || 'Pipeline failed.');
+        break;
+      }
+      setProgressBox('pipelineProgress', 'pipelineProgressText', 'running', `Pipeline running… ${Math.round(elapsed)}s elapsed. Scanning sources, scoring fit, drafting outreach and proposals.`);
+    }
+  } catch (err) {
+    setProgressBox('pipelineProgress', 'pipelineProgressText', 'error', err.message);
+    toast(err.message, 'error');
+  } finally {
+    setPipelineButton(false);
+  }
+}
+
+/* ================================================================
+   RUN HISTORY
+   ================================================================ */
+let historyPollTimer = null;
+
+function stopHistoryPoll() {
+  if (historyPollTimer) { clearInterval(historyPollTimer); historyPollTimer = null; }
+}
+
+async function loadHistory() {
+  try {
+    const jobs = await apiGet('/api/jobs');
+    state.history = Array.isArray(jobs) ? jobs : [];
+    renderHistoryList();
+    if (state.pendingRunToOpen) {
+      const id = state.pendingRunToOpen;
+      state.pendingRunToOpen = null;
+      if (state.history.some((j) => j.id === id)) selectRun(id);
+    }
+  } catch (err) {
+    toast('Could not load run history: ' + err.message, 'error');
+  }
+}
+
+function renderHistoryList() {
+  const list = $('historyList');
+  const filter = state.historyFilter;
+  const jobs = state.history.filter((j) => filter === 'all' || (j.type || 'scrape') === filter);
+  $('historySub').textContent = state.history.length
+    ? `${jobs.length} of ${state.history.length} run${state.history.length === 1 ? '' : 's'} shown.`
+    : 'Every scrape and pipeline run.';
+  if (!jobs.length) {
+    list.innerHTML = '<div class="empty subtle" style="padding:26px 10px;">No runs match this filter.</div>';
+    return;
+  }
+  list.innerHTML = jobs.map((j) => {
+    const isPipe = j.type === 'pipeline';
+    const title = isPipe ? pipelineTitle(j) : (j.query || 'Scrape run');
+    const count = j.results_count || 0;
+    const meta = isPipe
+      ? `${count} pursued${j.proposals_count ? ` · ${j.proposals_count} proposal${j.proposals_count === 1 ? '' : 's'}` : ''}`
+      : `${count} lead${count === 1 ? '' : 's'}`;
+    return `<button type="button" class="run-item${j.id === state.selectedJobId ? ' active' : ''}" data-run-id="${esc(j.id)}">
+      <span class="run-icon">${icon(isPipe ? 'zap' : 'search')}</span>
+      <span class="run-main">
+        <span class="run-title" title="${esc(title)}">${esc(title)}</span>
+        <span class="run-meta">${statusPill(j.status)}<span>${isPipe ? 'Pipeline' : 'Scrape'} · ${esc(meta)}</span></span>
+        <span class="run-date">${esc(fmtDate(j.created_at))}</span>
+      </span>
+    </button>`;
+  }).join('');
+}
+
+async function selectRun(id) {
+  const meta = state.history.find((j) => j.id === id);
+  state.selectedJobId = id;
+  document.querySelectorAll('#historyList .run-item').forEach((el) => {
+    el.classList.toggle('active', el.dataset.runId === id);
+  });
+  if (!meta) return;
+  await openRunDetail(meta);
+}
+
+function showDetailMessage(kind, title, text) {
+  stopHistoryPoll();
+  $('historyDetailEmpty').hidden = true;
+  const wrap = $('historyDetail');
+  wrap.hidden = false;
+  if (kind === 'loading') {
+    wrap.innerHTML = `<div class="empty subtle"><span class="spinner"></span><div style="margin-top:8px;">Loading run…</div></div>`;
+  } else {
+    wrap.innerHTML = `<div class="empty subtle"><div class="empty-icon">${icon('alert')}</div><h3 style="font-size:17px;">${esc(title)}</h3><p>${esc(text)}</p></div>`;
+  }
+}
+
+async function openRunDetail(meta) {
+  stopHistoryPoll();
+  showDetailMessage('loading');
+  try {
+    const detail = meta.type === 'pipeline'
+      ? await apiGet(`/api/pipeline/${encodeURIComponent(meta.id)}`)
+      : await apiGet(`/api/scrape/${encodeURIComponent(meta.id)}`);
+    state.selectedJobDetail = detail;
+    renderRunDetail(detail);
+    if (detail.status === 'pending' || detail.status === 'running') startHistoryPoll(meta);
+  } catch (err) {
+    state.selectedJobDetail = null;
+    showDetailMessage('error', 'Run details unavailable', err.message || 'This run could not be loaded.');
+  }
+}
+
+function startHistoryPoll(meta) {
+  stopHistoryPoll();
+  historyPollTimer = setInterval(async () => {
+    if (state.view !== 'history' || state.selectedJobId !== meta.id) { stopHistoryPoll(); return; }
+    try {
+      const detail = meta.type === 'pipeline'
+        ? await apiGet(`/api/pipeline/${encodeURIComponent(meta.id)}`)
+        : await apiGet(`/api/scrape/${encodeURIComponent(meta.id)}`);
+      state.selectedJobDetail = detail;
+      renderRunDetail(detail);
+      if (detail.status === 'completed' || detail.status === 'failed') {
+        stopHistoryPoll();
+        loadHistory();
+      }
+    } catch (e) { /* keep polling */ }
+  }, 2000);
+}
+
+function renderRunDetail(job) {
+  $('historyDetailEmpty').hidden = true;
+  const wrap = $('historyDetail');
+  wrap.hidden = false;
+
+  const isPipeline = job.type === 'pipeline';
+  const title = isPipeline ? pipelineTitle(job) : (job.query || 'Scrape run');
+  const created = job.created_at ? fmtFullDate(job.created_at) : 'N/A';
+  const actions = [];
+
+  if (job.has_csv) {
+    actions.push(`<a class="btn ghost small" href="/api/download/${encodeURIComponent(job.id)}">${icon('download')}Download CSV</a>`);
+  }
+  if (isPipeline) {
+    if (job.status === 'completed') {
+      actions.push(`<button type="button" class="btn primary small" data-action="open-workspace">${icon('arrow-right')}Open in workspace</button>`);
+    }
+  } else if (job.status === 'completed' && (job.results || []).length) {
+    actions.push(`<button type="button" class="btn primary small" data-action="evaluate-run">${icon('target')}Evaluate fit</button>`);
+  }
+
+  let body = '';
+  if (job.error) {
+    body += `<div class="notice error">${icon('alert')}<span>${esc(job.error)}</span></div>`;
+  }
+  if (job.status === 'pending' || job.status === 'running') {
+    body += `<div class="notice">${icon('info')}<span>This run is still in progress. The view refreshes automatically when it completes.</span></div>`;
+  }
+
+  if (isPipeline) {
+    const results = job.results || {};
+    const fits = results.fit_results || [];
+    const leads = results.leads || [];
+    const summary = results.summary || {};
+    const total = summary.total !== undefined ? summary.total : fits.length;
+    const pursue = summary.pursue !== undefined ? summary.pursue : fits.filter((f) => f.verdict === 'pursue').length;
+    const monitor = summary.monitor !== undefined ? summary.monitor : fits.filter((f) => f.verdict === 'monitor').length;
+    const skip = summary.skip !== undefined ? summary.skip : fits.filter((f) => f.verdict === 'skip').length;
+    const paths = job.proposal_paths || [];
+
+    body += `<div class="stat-row">
+      ${statHTML('Leads scanned', total)}
+      ${statHTML('Pursue', pursue)}
+      ${statHTML('Monitor', monitor)}
+      ${statHTML('Skip', skip)}
+      ${statHTML('Proposals', paths.length)}
+    </div>`;
+
+    if (fits.length) {
+      body += `<h3 class="section-title">Fit results</h3><div class="table-wrap"><table class="table">
+        <thead><tr><th>Lead</th><th>Fit score</th><th>Verdict</th><th>Angle</th><th>Why</th><th>Decision maker</th></tr></thead>
+        <tbody>${fitRowsHTML(fits, leads)}</tbody>
+      </table></div>`;
+    }
+    if (results.outreach_messages && results.outreach_messages.length) {
+      body += `<details class="run-collapse"><summary>Outreach drafts (${results.outreach_messages.length})</summary>
+        <div class="collapse-body"><div class="message-list">${results.outreach_messages.map((m, i) => messageCardHTML(m, i)).join('')}</div></div></details>`;
+    }
+    if (paths.length) {
+      body += `<h3 class="section-title">Proposals</h3><div class="proposal-list">${proposalsListHTML(paths)}</div>`;
+    }
+    if (!fits.length && !paths.length && job.status === 'completed') {
+      body += `<h3 class="section-title">Fit results</h3><div class="empty subtle" style="padding:22px 10px;">No fit results were recorded for this run.</div>`;
+    }
+  } else {
+    const results = job.results || [];
+    if (results.length) {
+      body += `<div class="stat-row">${leadsStatsHTML(results)}</div>
+        <h3 class="section-title">Leads (${results.length})</h3>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Business</th><th>Category</th><th>Contact</th><th>Rating</th><th>Lead score</th></tr></thead>
+          <tbody>${leadTableRowsHTML(results, false)}</tbody>
+        </table></div>`;
+    } else if (job.status === 'completed') {
+      const emptyMsg = job.headless
+        ? 'This run returned no leads. It used headless mode, which Google Maps often blocks. Try Visible browser.'
+        : 'This run returned no leads. Try a broader query or a nearby area.';
+      body += `<div class="empty subtle" style="padding:26px 10px;">${esc(emptyMsg)}</div>`;
+    }
+  }
+
+  const metaBits = [];
+  metaBits.push(statusPill(job.status));
+  if (job.google_maps_query) metaBits.push(`<span>Maps: ${esc(job.google_maps_query)}</span>`);
+  if (job.linkedin_query) metaBits.push(`<span>LinkedIn: ${esc(job.linkedin_query)}</span>`);
+  metaBits.push(`<span>Started ${esc(created)}</span>`);
+  if (job.completed_at) metaBits.push(`<span>Finished ${esc(fmtFullDate(job.completed_at))}</span>`);
+  const metaLine = `<div class="detail-meta">${metaBits.join('')}</div>`;
+
+  wrap.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-title">
+        <span class="run-type">${icon(isPipeline ? 'zap' : 'search')}${isPipeline ? 'Pipeline run' : 'Google Maps scrape'}</span>
+        <h2>${esc(title)}</h2>
+        ${metaLine}
+      </div>
+      <div class="head-actions">${actions.join('')}</div>
+    </div>
+    ${body}`;
+}
+
+/* ================================================================
+   EVENT WIRING
+   ================================================================ */
+async function copyTextToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (err) { /* fall through to legacy path */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+async function handleCopyClick(btn, text) {
+  if (!text) return;
+  const ok = await copyTextToClipboard(text);
+  if (ok) {
+    const prev = btn.innerHTML;
+    btn.innerHTML = `${icon('check')}Copied`;
+    setTimeout(() => { btn.innerHTML = prev; }, 1600);
+  } else {
+    toast('Could not copy to clipboard.', 'error');
+  }
+}
+
+function wireEvents() {
+  /* Global delegation: view switches, run shortcuts, settings */
+  document.addEventListener('click', (e) => {
+    const viewEl = e.target.closest('[data-view]');
+    if (viewEl) { showView(viewEl.dataset.view); return; }
+    const openRun = e.target.closest('[data-open-run]');
+    if (openRun) {
+      state.pendingRunToOpen = openRun.dataset.openRun;
+      showView('history');
+      return;
+    }
+    if (e.target.closest('#openSettings') || e.target.closest('[data-open-settings]')) {
+      openSettings();
+    }
+  });
+
+  /* Leads */
+  $('scrapeForm').addEventListener('submit', startScrape);
+  $('leadsBody').addEventListener('change', (e) => {
+    const cb = e.target.closest('input[data-lead-idx]');
+    if (!cb) return;
+    const idx = Number(cb.dataset.leadIdx);
+    if (cb.checked) state.selectedLeads.add(idx); else state.selectedLeads.delete(idx);
+    updateLeadsSelectionUI();
+  });
+  $('selectAllLeads').addEventListener('change', (e) => {
+    if (e.target.checked) state.selectedLeads = new Set(state.leads.map((_, i) => i));
+    else state.selectedLeads = new Set();
+    $('leadsBody').querySelectorAll('input[data-lead-idx]').forEach((cb) => { cb.checked = e.target.checked; });
+    updateLeadsSelectionUI();
+  });
+  $('evaluateSelectedBtn').addEventListener('click', () => runFit(selectedLeadsList()));
+
+  /* Fit */
+  $('icpForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    runFit(currentFitLeads());
+  });
+  $('toOutreachBtn').addEventListener('click', goToOutreach);
+
+  /* Outreach */
+  $('outreachChannel').addEventListener('change', (e) => {
+    state.channel = e.target.value;
+    saveWorkspace();
+  });
+  $('outreachGenerateBtn').addEventListener('click', generateOutreach);
+  $('toProposalsBtn').addEventListener('click', generateProposals);
+  $('outreachList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.copy-btn');
+    if (!btn) return;
+    const idx = Number(btn.dataset.copy);
+    const msg = state.outreachMessages[idx];
+    if (msg) handleCopyClick(btn, msg.body || '');
+  });
+
+  /* Proposals */
+  $('emptyProposalsBtn').addEventListener('click', generateProposals);
+  $('regenerateProposalsBtn').addEventListener('click', generateProposals);
+  [$('proposalFormatEmpty'), $('proposalFormatCard'), $('outreachProposalFormat')].forEach((sel) => {
+    sel.addEventListener('change', () => {
+      state.proposalFormat = sel.value === 'pdf' ? 'pdf' : 'docx';
+      $('proposalFormatEmpty').value = state.proposalFormat;
+      $('proposalFormatCard').value = state.proposalFormat;
+      $('outreachProposalFormat').value = state.proposalFormat;
+      saveWorkspace();
+    });
+  });
+  $('proposalsViewHistoryBtn').addEventListener('click', () => {
+    const lp = state.lastPipeline;
+    if (lp && lp.jobId) {
+      state.pendingRunToOpen = lp.jobId;
+    }
+    showView('history');
+  });
+
+  /* Pipeline */
+  $('pipelineForm').addEventListener('submit', startPipeline);
+
+  /* Settings dialog */
+  $('settingsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.profile = {
+      sender_name: $('setName').value.trim() || DEFAULT_PROFILE.sender_name,
+      sender_company: $('setCompany').value.trim() || DEFAULT_PROFILE.sender_company,
+      service_offering: $('setOffering').value.trim(),
+    };
+    saveProfile();
+    renderProfile();
+    $('settingsDialog').close();
+    toast('Sender profile saved.', 'success');
+  });
+  $('closeSettings').addEventListener('click', () => $('settingsDialog').close());
+  $('cancelSettings').addEventListener('click', () => $('settingsDialog').close());
+
+  /* History */
+  $('historyRefresh').addEventListener('click', loadHistory);
+  $('historyFilter').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    state.historyFilter = btn.dataset.filter;
+    document.querySelectorAll('#historyFilter button').forEach((b) => b.classList.toggle('active', b === btn));
+    renderHistoryList();
+  });
+  $('historyList').addEventListener('click', (e) => {
+    const item = e.target.closest('[data-run-id]');
+    if (item) selectRun(item.dataset.runId);
+  });
+  $('historyDetail').addEventListener('click', async (e) => {
+    const copyBtn = e.target.closest('.copy-btn');
+    if (copyBtn) {
+      const job = state.selectedJobDetail;
+      const msgs = job && job.results && job.results.outreach_messages;
+      const msg = msgs && msgs[Number(copyBtn.dataset.copy)];
+      if (msg) handleCopyClick(copyBtn, msg.body || '');
+      return;
+    }
+    const btn = e.target.closest('[data-action]');
+    if (!btn || !state.selectedJobDetail) return;
+    const job = state.selectedJobDetail;
+    if (btn.dataset.action === 'open-workspace') {
+      applyPipelineJob(job);
+      showView('fit');
+      toast('Run loaded into the workspace.', 'success');
+    } else if (btn.dataset.action === 'evaluate-run') {
+      const leads = job.results || [];
+      if (!leads.length) return;
+      state.leads = leads;
+      state.leadsSource = { jobId: job.id, query: job.query || 'Saved scrape', has_csv: !!job.has_csv };
+      state.selectedLeads = new Set(leads.map((_, i) => i));
+      saveWorkspace();
+      runFit(leads);
+    }
+  });
+}
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+function init() {
+  state.profile = loadProfile();
+  loadWorkspace();
+  applyIcpToForm();
+  renderProfile();
+  wireEvents();
+  showView('leads');
+}
+document.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
 </html>

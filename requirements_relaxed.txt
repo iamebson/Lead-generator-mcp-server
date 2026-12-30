@@ -43,5 +43,6 @@ tzdata
 urllib3
 uvicorn
 python-docx
+fpdf2
 beautifulsoup4
 lxml

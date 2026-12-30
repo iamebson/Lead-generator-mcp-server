@@ -65,7 +65,7 @@ class GoogleMapsScraper:
                 return []
             
             # Collect data with callback
-            def collect_business(business_data: Dict):
+            def collect_business(business_data: Dict, index: int = None):
                 # Validate
                 validated = self.validator.validate_business(business_data)
                 # Score

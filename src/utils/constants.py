@@ -9,18 +9,18 @@ USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:90.0) Gecko/20100101 Firefox/90.0"
 ]
 
-GOOGLE_MAPS_BASE_URL = "https://www.google.co.in/maps/search/"
+GOOGLE_MAPS_BASE_URL = "https://www.google.com/maps/search/"
 
 SELECTORS = {
-    'business_link': 'a.hfpxzc',
+    'business_link': 'a[href*="/maps/place/"]',
     'results_feed': 'div[role="feed"]',
-    'business_name': 'h1.DUwDvf',
-    'category': 'button[jsaction="pane.wfvdle17.category"], button[jsaction*="category"]',
-    'rating': 'span[aria-label*="stars"][role="img"], span[aria-label*="stars"]',
-    'reviews': 'button[jsaction="pane.wfvdle13.reviewChart.moreReviews"], button[jsaction*="moreReviews"]',
-    'address': 'button[aria-label^="Address:"]',
-    'phone': 'button[aria-label^="Phone:"]',
-    'website': 'a[aria-label^="Website:"]'
+    'business_name': 'h1',
+    'category': 'button[jsaction*="category"], button[class*="category"]',
+    'rating': 'div[aria-label*="stars"], span[aria-label*="stars"], div[role="img"][aria-label*="stars"]',
+    'reviews': 'button[jsaction*="moreReviews"], button[class*="review"]',
+    'address': 'button[data-item-id="address"], button[aria-label^="Address:"]',
+    'phone': 'button[data-item-id^="phone:tel:"], button[aria-label^="Phone:"]',
+    'website': 'a[data-item-id="authority"], a[aria-label^="Website:"]'
 }
 
 DEFAULT_VIEWPORT = {"width": 1366, "height": 768}

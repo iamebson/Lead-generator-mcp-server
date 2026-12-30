@@ -23,31 +23,46 @@ class ValidationService:
     def validate_phone_number(self, phone: str) -> tuple[str, bool]:
         """
         Validate and format phone number.
-        
+
+        Handles:
+          - International numbers (with leading '+') -> parsed region-free.
+          - Local numbers -> parsed with the configured default country,
+            falling back to Nigeria ('NG') so local Lagos numbers validate.
+
         Args:
             phone: Raw phone number string
-            
+
         Returns:
             tuple: (formatted_phone, is_valid)
         """
         if phone == "N/A":
             return phone, False
-        
+
         try:
+            # If the raw string has a '+', it's international (country code included)
+            is_international = "+" in phone
+
+            # Parse regions to try: international first if '+', else default then NG
+            regions = [None] if is_international else [
+                VALIDATION_CONFIG['default_country_code'],
+                'NG',
+            ]
+
             digits = extract_digits(phone)
-            parsed_number = phonenumbers.parse(
-                digits,
-                VALIDATION_CONFIG['default_country_code']
-            )
-            
-            if phonenumbers.is_valid_number(parsed_number):
-                formatted = phonenumbers.format_number(
-                    parsed_number,
-                    phonenumbers.PhoneNumberFormat.INTERNATIONAL
-                )
-                return formatted, True
-            else:
-                return phone, False
+
+            for region in regions:
+                try:
+                    parsed_number = phonenumbers.parse(digits, region)
+                    if phonenumbers.is_valid_number(parsed_number):
+                        formatted = phonenumbers.format_number(
+                            parsed_number,
+                            phonenumbers.PhoneNumberFormat.INTERNATIONAL
+                        )
+                        return formatted, True
+                except Exception:
+                    continue
+
+            return phone, False
         except Exception:
             return phone, False
     

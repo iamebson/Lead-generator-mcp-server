@@ -68,4 +68,17 @@ htmlcov/
 business_leads_*.csv
 leads_*.csv
 
+# Runtime job / output data (do not track scraped results or generated proposals)
+web/jobs/
+web/logs/
+web/proposals/
+web/pipeline/
+web/__pycache__/
+web/.server_port
+pipeline_output/
+proposals/
+
+# Generated documents
+*.docx
+
 *.backup

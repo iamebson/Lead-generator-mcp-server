@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Generator — Pipeline & Partnership Agent</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-soft: #0f172a;
+    --card: #151f33;
+    --card-2: #1b2740;
+    --input: #0e1626;
+    --text: #e6ecf5;
+    --muted: #8b9ab3;
+    --muted-2: #6b7a93;
+    --primary: #38bdf8;
+    --primary-2: #0ea5e9;
+    --accent: #22d3ee;
+    --success: #34d399;
+    --success-soft: rgba(52,211,153,.14);
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --danger-soft: rgba(248,113,113,.14);
+    --border: #22314a;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; }
+  body {
+    font-family: var(--font);
+    background: radial-gradient(1200px 600px at 10% -10%, #14203a 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1300px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* Header */
+  header.top {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 800; font-size: 1.35rem; letter-spacing: -0.4px;
+  }
+  .brand .mark {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    display: grid; place-items: center; color: #04222f; font-size: 1.2rem;
+    box-shadow: 0 6px 18px rgba(56,189,248,.35);
+  }
+  .brand .sub { font-weight: 500; color: var(--muted); font-size: .82rem; }
+  .spacer { flex: 1; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: .8rem; color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
+  .dot.live { background: var(--success); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: pulse 2s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(52,211,153,.5); }
+    70% { box-shadow: 0 0 0 8px rgba(52,211,153,0); }
+    100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+  }
+  .icon-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+    display: grid; place-items: center; font-size: 1rem; transition: .15s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--primary); }
+
+  /* Nav tabs */
+  .nav-tabs {
+    display: flex; gap: 6px; border-bottom: 1px solid var(--border);
+    margin-bottom: 20px; padding-bottom: 8px; overflow-x: auto;
+  }
+  .tab {
+    background: transparent; border: none; color: var(--muted);
+    padding: 8px 14px; border-radius: var(--radius-sm); font-size: .85rem;
+    font-weight: 600; cursor: pointer; transition: .15s; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .tab:hover { color: var(--text); background: var(--input); border-color: var(--border); }
+  .tab.active {
+    color: var(--primary); background: var(--card-2);
+    border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Layout */
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow);
+  }
+  .panel h2 {
+    font-size: .78rem; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted-2); font-weight: 700; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sticky { position: sticky; top: 20px; }
+
+  /* Form */
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+  .field label { font-size: .82rem; color: var(--muted); font-weight: 600; }
+  .field input, .field select, .field textarea {
+    background: var(--input); border: 1px solid var(--border); color: var(--text);
+    padding: 11px 13px; border-radius: var(--radius-sm); font-size: .95rem;
+    transition: border-color .15s, box-shadow .15s; width: 100%;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(56,189,248,.18);
+  }
+  .field input::placeholder { color: var(--muted-2); }
+  .field textarea { resize: vertical; min-height: 80px; font-family: var(--mono); font-size: .85rem; }
+
+  .toggle-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 0; border-top: 1px solid var(--border); margin-top: 2px;
+  }
+  .toggle-row input { accent-color: var(--primary); width: 17px; height: 17px; margin-top: 2px; }
+  .toggle-row span { font-size: .84rem; color: var(--muted); line-height: 1.4; }
+  .toggle-row strong { color: var(--text); }
+
+  button.btn {
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: #04222f; border: none; padding: 13px 18px; border-radius: var(--radius-sm);
+    font-weight: 700; font-size: .98rem; cursor: pointer; width: 100%;
+    transition: transform .08s, box-shadow .15s, opacity .15s;
+    box-shadow: 0 6px 20px rgba(56,189,248,.3);
+  }
+  button.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(56,189,248,.4); }
+  button.btn:active:not(:disabled) { transform: translateY(0); }
+  button.btn:disabled { opacity: .6; cursor: not-allowed; }
+  button.btn.secondary {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+    box-shadow: none; width: auto; padding: 10px 16px;
+  }
+  button.btn.secondary:hover { border-color: var(--primary); }
+  button.btn.danger {
+    background: linear-gradient(135deg, var(--danger), #ef4444);
+    color: #fff; box-shadow: 0 6px 20px rgba(248,113,113,.3);
+  }
+  button.btn.danger:hover:not(:disabled) { border-color: var(--danger); }
+  .btn-row { display: flex; gap: 10px; margin-top: 4px; }
+
+  /* Status banner */
+  .status { margin-top: 16px; padding: 13px 15px; border-radius: var(--radius-sm); font-size: .87rem; display: none; }
+  .status.show { display: block; }
+  .status.running { background: rgba(56,189,248,.12); border: 1px solid var(--primary); color: var(--primary); }
+  .status.done { background: var(--success-soft); border: 1px solid var(--success); color: var(--success); }
+  .status.error { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
+  .status.info { background: rgba(139,154,179,.12); border: 1px solid var(--muted-2); color: var(--muted); }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+  .stat .k { font-size: .74rem; color: var(--muted-2); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+  .stat .v { font-size: 1.4rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: .8rem; color: var(--muted); font-weight: 500; }
+
+  /* Verdict chips */
+  .verdict {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: .72rem; font-weight: 700; white-space: nowrap;
+  }
+  .verdict.pursue { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
+  .verdict.monitor { background: rgba(251,191,36,.12); color: var(--warning); border: 1px solid var(--warning); }
+  .verdict.skip { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+
+  /* Score */
+  .score {
+    display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .score-bar {
+    width: 44px; height: 6px; border-radius: 999px; background: var(--input); overflow: hidden;
+  }
+  .score-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--accent)); }
+
+  /* Results tables */
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar input {
+    background: var(--input); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: var(--radius-sm); font-size: .87rem; flex: 1; min-width: 160px;
+  }
+  .toolbar input:focus { outline: none; border-color: var(--primary); }
+  .count-badge { font-size: .8rem; color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  thead th {
+    text-align: left; color: var(--muted-2); font-size: .7rem; text-transform: uppercase;
+    letter-spacing: .8px; padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: rgba(56,189,248,.05); }
+  .lead-name { font-weight: 700; }
+  .lead-cat { color: var(--muted); font-size: .78rem; }
+  .muted { color: var(--muted-2); }
+  .mono { font-family: var(--mono); font-size: .8rem; }
+
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: .7rem; font-weight: 700; white-space: nowrap;
+  }
+  .badge.valid { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
+  .badge.invalid { background: rgba(251,191,36,.12); color: var(--warning); border: 1px solid var(--warning); }
+
+  .empty {
+    color: var(--muted); text-align: center; padding: 40px 20px; font-size: .92rem;
+  }
+  .empty .big { font-size: 1.8rem; margin-bottom: 8px; }
+
+  /* Jobs */
+  .job-list { list-style: none; }
+  .job-list li {
+    display: flex; align-items: center; gap: 12px; padding: 13px 4px;
+    border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; border-radius: 6px;
+  }
+  .job-list li:last-child { border-bottom: none; }
+  .job-list li:hover { background: rgba(56,189,248,.06); }
+  .job-list li.active { background: rgba(56,189,248,.12); box-shadow: inset 2px 0 0 var(--primary); }
+  .job-main { flex: 1; min-width: 0; }
+  .job-title { font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-meta { font-size: .76rem; color: var(--muted-2); margin-top: 2px; }
+  .chip {
+    font-size: .72rem; padding: 3px 9px; border-radius: 999px; font-weight: 600;
+    background: var(--input); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+  }
+  .chip.completed { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+  .chip.running { background: rgba(56,189,248,.14); color: var(--primary); border-color: var(--primary); }
+  .chip.failed { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+  .chip.pending { background: rgba(148,163,184,.14); color: var(--muted); }
+  .icon-btn.small { width: 30px; height: 30px; font-size: .85rem; }
+
+  /* Outreach message card */
+  .msg-card {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px; margin-bottom: 12px;
+  }
+  .msg-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
+  .msg-title { font-weight: 700; font-size: .95rem; }
+  .msg-meta { font-size: .78rem; color: var(--muted-2); display: flex; gap: 12px; align-items: center; }
+  .msg-body {
+    background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px; font-family: var(--mono); font-size: .84rem; line-height: 1.6;
+    white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+  }
+  .msg-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+  /* Proposal card */
+  .prop-card {
+    display: flex; align-items: center; gap: 12px; padding: 14px;
+    background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+  }
+  .prop-icon { font-size: 1.4rem; }
+  .prop-info { flex: 1; min-width: 0; }
+  .prop-name { font-weight: 700; }
+  .prop-meta { font-size: .78rem; color: var(--muted-2); }
+
+  .spinner {
+    display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3);
+    border-top-color: currentColor; border-radius: 50%; animation: spin .7s linear infinite;
+    vertical-align: -2px; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+  .collapsible {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    margin-bottom: 10px; overflow: hidden;
+  }
+  .collapsible-header {
+    background: var(--card); padding: 12px 16px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: .9rem;
+  }
+  .collapsible-header:hover { background: var(--card-2); }
+  .collapsible-body { padding: 16px; display: none; }
+  .collapsible-body.open { display: block; }
+  .chevron { font-size: .7rem; transition: transform .2s; }
+  .chevron.down { transform: rotate(90deg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">⚡</div>
+      <div>
+        <div>LEAD<span style="color:var(--muted)">GEN</span></div>
+        <div class="sub">Google Maps · LinkedIn · Fit · Outreach · Proposals</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span class="status-pill"><span class="dot live" id="statusDot"></span><span id="statusText">Idle</span></span>
+    <button class="icon-btn" id="refreshBtn" title="Refresh">↻</button>
+  </header>
+
+  <!-- Nav tabs -->
+  <div class="nav-tabs">
+    <button class="tab active" id="tabLeads" onclick="switchTab('leads')">🔍 Leads (Google Maps)</button>
+    <button class="tab" id="tabPipeline" onclick="switchTab('pipeline')">🤖 Pipeline Agent</button>
+    <button class="tab" id="tabFit" onclick="switchTab('fit')">📊 Fit Evaluation</button>
+    <button class="tab" id="tabOutreach" onclick="switchTab('outreach')">✉️ Outreach</button>
+    <button class="tab" id="tabProposals" onclick="switchTab('proposals')">📄 Proposals</button>
+    <button class="tab" id="tabJobs" onclick="switchTab('jobs')">📋 Job History</button>
+  </div>
+
+  <div class="grid">
+    <!-- Left: Controls -->
+    <aside class="panel sticky">
+      <!-- Google Maps Scrape -->
+      <h2>🔍 New Scrape</h2>
+      <form id="scrapeForm">
+        <div class="field">
+          <label for="query">Search query</label>
+          <input type="text" id="query" placeholder="e.g. coffee shops in Seattle" required maxlength="200">
+        </div>
+        <div class="field">
+          <label for="maxResults">Max results</label>
+          <input type="number" id="maxResults" value="10" min="1" max="500" step="1">
+        </div>
+        <div class="field">
+          <label for="slowMo">Slow-mo delay (ms)</label>
+          <input type="number" id="slowMo" value="50" min="0" max="2000" step="10">
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="headless">
+          <span><strong>Headless browser</strong> — Google Maps blocks headless, so leave unchecked.</span>
+        </div>
+        <button type="submit" class="btn" id="startBtn">Start scrape</button>
+      </form>
+      <div id="statusBox" class="status"></div>
+
+      <!-- Pipeline Runner -->
+      <div class="collapsible" style="margin-top:20px;">
+        <div class="collapsible-header" onclick="toggleCollapsible(this)">🤖 Run Pipeline Agent <span class="chevron" id="chevronPipeline">▸</span></div>
+        <div class="collapsible-body" id="bodyPipeline">
+          <h2 style="margin:0 0 12px 0; font-size:.78rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted-2);">Full Pipeline</h2>
+          <form id="pipelineForm">
+            <div class="field">
+              <label for="gmQuery">Google Maps query</label>
+              <input type="text" id="gmQuery" placeholder="e.g. restaurants in Lagos">
+            </div>
+            <div class="field">
+              <label for="liQuery">LinkedIn query</label>
+              <input type="text" id="liQuery" placeholder="e.g. CEO restaurant Lagos">
+            </div>
+            <div class="field">
+              <label for="gmMax">GM max results</label>
+              <input type="number" id="gmMax" value="50" min="1" max="500" step="1">
+            </div>
+            <div class="field">
+              <label for="liMax">LinkedIn max results</label>
+              <input type="number" id="liMax" value="20" min="1" max="100" step="1">
+            </div>
+            <div class="field">
+              <label for="senderName">Sender name</label>
+              <input type="text" id="senderName" value="Your Name">
+            </div>
+            <div class="field">
+              <label for="senderCompany">Sender company</label>
+              <input type="text" id="senderCompany" value="Your Agency">
+            </div>
+            <div class="field">
+              <label for="serviceOffering">Service offering</label>
+              <textarea id="serviceOffering" placeholder="Digital presence & website development for local businesses"></textarea>
+            </div>
+            <div class="toggle-row">
+              <input type="checkbox" id="pipeHeadless">
+              <span><strong>Headless browser</strong> — visible recommended.</span>
+            </div>
+            <button type="submit" class="btn" id="runPipelineBtn">Run Pipeline</button>
+          </form>
+          <div id="pipeStatusBox" class="status"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right: Content -->
+    <main>
+      <!-- Leads Tab -->
+      <div id="tabLeadsContent" class="tab-content active">
+        <section class="panel">
+          <div class="toolbar">
+            <div class="count-badge" id="countBadge">No leads yet</div>
+            <div style="flex:1"></div>
+            <input type="text" id="filterInput" placeholder="Filter results…" class="hidden">
+            <button class="btn secondary hidden" id="downloadBtn">⬇ Download CSV</button>
+          </div>
+
+          <div class="stats hidden" id="statsRow">
+            <div class="stat"><div class="k">Total leads</div><div class="v" id="statTotal">0</div></div>
+            <div class="stat"><div class="k">Avg score</div><div class="v" id="statAvg">0</div></div>
+            <div class="stat"><div class="k">Phone valid</div><div class="v" id="statPhone">0</div></div>
+            <div class="stat"><div class="k">With website</div><div class="v" id="statWeb">0</div></div>
+          </div>
+
+          <div class="table-wrap" id="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Score</th><th>Lead</th><th>Category</th><th>Phone</th>
+                  <th>Website</th><th>Rating</th><th>Reviews</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="emptyState">
+            <div class="big">🔍</div>
+            <div>No results yet. Run a scrape to generate leads.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Pipeline Tab -->
+      <div id="tabPipelineContent" class="tab-content">
+        <section class="panel">
+          <h2>Pipeline Runs</h2>
+          <div class="toolbar">
+            <div class="count-badge" id="pipeCountBadge">No pipeline runs yet</div>
+          </div>
+          <div class="empty" id="pipeEmptyState">
+            <div class="big">🤖</div>
+            <div>Run the Pipeline Agent from the left panel to scan, evaluate, outreach, and propose.</div>
+          </div>
+          <div class="table-wrap" id="pipeTableWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Job ID</th><th>GM Query</th><th>LI Query</th><th>Status</th>
+                  <th>Pursue</th><th>Proposals</th><th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="pipeResultsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" style="margin-top:18px;">
+          <h2>Pipeline Details</h2>
+          <div id="pipeDetailView" class="empty">
+            <div class="big">📄</div>
+            <div>Select a pipeline run to see fit results, outreach messages, and proposals.</div>
+          </div>
+          <div id="pipeDetailContent" class="hidden">
+            <div class="stats" style="margin-bottom:16px;">
+              <div class="stat"><div class="k">Total Leads</div><div class="v" id="detTotal">0</div></div>
+              <div class="stat"><div class="k">Pursue</div><div class="v" id="detPursue">0</div></div>
+              <div class="stat"><div class="k">Monitor</div><div class="v" id="detMonitor">0</div></div>
+              <div class="stat"><div class="k">Skip</div><div class="v" id="detSkip">0</div></div>
+            </div>
+            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Fit Results</h3>
+            <div class="table-wrap" id="detFitWrap">
+              <table>
+                <thead>
+                  <tr><th>Lead</th><th>Category</th><th>Fit Score</th><th>Verdict</th><th>Angle</th><th>Decision Maker</th></tr>
+                </thead>
+                <tbody id="detFitBody"></tbody>
+              </table>
+            </div>
+            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Outreach Messages</h3>
+            <div id="detOutreachWrap"></div>
+            <h3 style="font-size:.8rem; text-transform:uppercase; color:var(--muted-2); margin-bottom:10px;">Proposals</h3>
+            <div id="detProposalsWrap"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Fit Tab -->
+      <div id="tabFitContent" class="tab-content">
+        <section class="panel">
+          <h2>Fit Evaluation Results</h2>
+          <div class="toolbar">
+            <div class="count-badge" id="fitCountBadge">No fit results yet</div>
+            <div style="flex:1"></div>
+            <button class="btn secondary" id="clearFitBtn">Clear</button>
+          </div>
+          <div class="empty" id="fitEmptyState">
+            <div class="big">📊</div>
+            <div>Fit results appear here after running the pipeline or evaluating leads.</div>
+          </div>
+          <div class="table-wrap" id="fitTableWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lead</th><th>Category</th><th>Fit Score</th><th>Verdict</th><th>Priority</th>
+                  <th>Outreach Angle</th><th>Reasons</th>
+                </tr>
+              </thead>
+              <tbody id="fitResultsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Outreach Tab -->
+      <div id="tabOutreachContent" class="tab-content">
+        <section class="panel">
+          <h2>Outreach Messages</h2>
+          <div class="toolbar">
+            <div class="count-badge" id="outreachCountBadge">No messages yet</div>
+            <div style="flex:1"></div>
+            <button class="btn secondary" id="clearOutreachBtn">Clear</button>
+          </div>
+          <div class="empty" id="outreachEmptyState">
+            <div class="big">✉️</div>
+            <div>Personalized outreach messages appear here after running the pipeline.</div>
+          </div>
+          <div id="outreachMessagesWrap"></div>
+        </section>
+      </div>
+
+      <!-- Proposals Tab -->
+      <div id="tabProposalsContent" class="tab-content">
+        <section class="panel">
+          <h2>Partnership Proposals</h2>
+          <div class="toolbar">
+            <div class="count-badge" id="proposalCountBadge">No proposals yet</div>
+            <div style="flex:1"></div>
+            <button class="btn secondary" id="clearProposalsBtn">Clear</button>
+          </div>
+          <div class="empty" id="proposalsEmptyState">
+            <div class="big">📄</div>
+            <div>.docx proposals appear here after running the pipeline.</div>
+          </div>
+          <div id="proposalsListWrap"></div>
+        </section>
+      </div>
+
+      <!-- Jobs Tab -->
+      <div id="tabJobsContent" class="tab-content">
+        <section class="panel">
+          <h2>Job History</h2>
+          <ul class="job-list" id="jobList"></ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const API = "/api";
+const $ = (id) => document.getElementById(id);
+let currentJobId = null;
+let pollTimer = null;
+let currentTab = 'leads';
+let currentResults = [];
+let pipelineRuns = [];
+let currentPipelineJobId = null;
+
+// ================= Tab switching =================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  $(`tab${name[0].toUpperCase() + name.slice(1)}Content`).classList.remove('active');
+  $(`tab${name}`).classList.add('active');
+  $(`tab${name[0].toUpperCase() + name.slice(1)}Content`).classList.add('active');
+  currentTab = name;
+  if (name === 'jobs') loadJobs();
+  if (name === 'pipeline') loadPipelineRuns();
+}
+
+function toggleCollapsible(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open');
+  chevron.classList.toggle('down');
+}
+
+// ================= Utilities =================
+function esc(t) {
+  if (t == null) return "";
+  const d = document.createElement("div");
+  d.textContent = String(t);
+  return d.innerHTML;
+}
+function setStatus(cls, text) {
+  const b = $("statusBox");
+  b.className = "status show " + cls;
+  b.innerHTML = text;
+}
+function clearStatus() { $("statusBox").className = "status"; }
+function setPipeStatus(cls, text) {
+  const b = $("pipeStatusBox");
+  b.className = "status show " + cls;
+  b.innerHTML = text;
+}
+function clearPipeStatus() { $("pipeStatusBox").className = "status"; }
+function setStatusPill(text, live) {
+  $("statusText").textContent = text;
+  const d = $("statusDot");
+  d.classList.toggle("live", live);
+}
+function setRunning(text) {
+  $("startBtn").disabled = true;
+  $("startBtn").innerHTML = '<span class="spinner"></span>' + text;
+}
+function setPipeRunning(text) {
+  $("runPipelineBtn").disabled = true;
+  $("runPipelineBtn").innerHTML = '<span class="spinner"></span>' + text;
+}
+function setIdle() {
+  $("startBtn").disabled = false;
+  $("startBtn").textContent = "Start scrape";
+}
+function setPipeIdle() {
+  $("runPipelineBtn").disabled = false;
+  $("runPipelineBtn").textContent = "Run Pipeline";
+}
+
+function badge(kind, text) {
+  return `<span class="badge ${kind}">${esc(text)}</span>`;
+}
+function verdictChip(v) {
+  return `<span class="verdict ${v}">${esc(v)}</span>`;
+}
+function scoreHTML(v) {
+  return `<span class="score"><span class="score-bar"><span style="width:${Math.max(0, Math.min(100, v))}%"></span></span>${v}</span>`;
+}
+
+// ================= Leads (existing) =================
+function renderResults(results) {
+  const wrap = $("tableWrap");
+  const body = $("resultsBody");
+  body.innerHTML = "";
+
+  if (!results || !results.length) {
+    $("emptyState").classList.remove("hidden");
+    $("statsRow").classList.add("hidden");
+    wrap.style.display = "none";
+    $("countBadge").textContent = "No leads yet";
+    return;
+  }
+
+  $("emptyState").classList.add("hidden");
+  $("statsRow").classList.remove("hidden");
+  wrap.style.display = "table";
+
+  const validPhone = results.filter(r => r.phone_valid).length;
+  const withWeb = results.filter(r => r.website_valid || (r.website && r.website !== "N/A" && r.website !== "")).length;
+  const avg = Math.round(results.reduce((s, r) => s + (r.lead_score || 0), 0) / results.length);
+
+  $("statTotal").textContent = results.length;
+  $("statAvg").textContent = avg;
+  $("statPhone").textContent = validPhone;
+  $("statWeb").textContent = withWeb;
+  $("countBadge").textContent = `${results.length} lead${results.length !== 1 ? "s" : ""} · avg ${avg} · ${validPhone} phone valid`;
+
+  const filtered = getFiltered(results);
+  $("countBadge").textContent = `${filtered.length} of ${results.length} lead${results.length !== 1 ? "s" : ""} shown · avg ${avg}`;
+
+  filtered.forEach(b => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${scoreHTML(b.lead_score || 0)}</td>
+      <td>
+        <div class="lead-name">${esc(b.name)}</div>
+        <div class="lead-cat">${esc(b.category)}</div>
+      </td>
+      <td class="muted">${esc(b.address)}</td>
+      <td>${b.phone_valid ? badge("valid", "✓ phone") : badge("invalid", "— phone")}<br><span class="mono muted">${esc(b.phone)}</span></td>
+      <td>${b.website_valid ? badge("valid", "✓ live") : badge("invalid", "— site")}<br><span class="mono muted">${esc(b.website)}</span></td>
+      <td>${esc(b.rating)}</td>
+      <td>${esc(b.reviews)}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+let currentResults = [];
+function getFiltered(results) {
+  const q = ($("filterInput").value || "").trim().toLowerCase();
+  if (!q) return results;
+  return results.filter(r =>
+    [r.name, r.category, r.address, r.phone, r.website].join(" ").toLowerCase().includes(q)
+  );
+}
+function refreshResults() { renderResults(currentResults); }
+$("filterInput").addEventListener("input", refreshResults);
+
+// ================= Pipeline =================
+function renderPipelineRuns(runs) {
+  const wrap = $("pipeTableWrap");
+  const body = $("pipeResultsBody");
+  const empty = $("pipeEmptyState");
+  body.innerHTML = "";
+
+  if (!runs || !runs.length) {
+    wrap.style.display = "none";
+    empty.classList.remove("hidden");
+    $("pipeCountBadge").textContent = "No pipeline runs yet";
+    return;
+  }
+
+  empty.classList.add("hidden");
+  wrap.style.display = "table";
+  $("pipeCountBadge").textContent = `${runs.length} pipeline run${runs.length !== 1 ? "s" : ""}`;
+
+  runs.forEach(j => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono muted">${esc(j.id)}</td>
+      <td class="muted">${esc(j.google_maps_query || '—')}</td>
+      <td class="muted">${esc(j.linkedin_query || '—')}</td>
+      <td>${verdictChip(j.status)}</td>
+      <td>${j.pursue_leads || 0}</td>
+      <td>${j.proposals_generated || 0}</td>
+      <td class="mono muted">${new Date(j.created_at || j.created_at).toLocaleString()}</td>
+    `;
+    tr.onclick = () => loadPipelineDetail(j.id);
+    body.appendChild(tr);
+  });
+}
+
+async function loadPipelineRuns() {
+  try {
+    // Reuse jobs list filtered to pipeline type
+    const res = await fetch(`${API}/jobs`);
+    const jobs = await res.json();
+    const pipelines = jobs.filter(j => j.type === "pipeline");
+    pipelineRuns = pipelines;
+    renderPipelineRuns(pipelines);
+  } catch (e) { console.error(e); }
+}
+
+async function loadPipelineDetail(jobId) {
+  currentPipelineJobId = jobId;
+  $("pipeDetailView").classList.add("hidden");
+  $("pipeDetailContent").classList.remove("hidden");
+  try {
+    const res = await fetch(`${API}/pipeline/${jobId}`);
+    const job = await res.json();
+    const results = job.results || {};
+    const summary = results.summary || {};
+
+    $("detTotal").textContent = summary.total || 0;
+    $("detPursue").textContent = summary.pursue || 0;
+    $("detMonitor").textContent = summary.monitor || 0;
+    $("detSkip").textContent = summary.skip || 0;
+
+    // Fit results
+    const fitBody = $("detFitBody");
+    fitBody.innerHTML = "";
+    const fits = results.fit_results || [];
+    fits.forEach(f => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><div class="lead-name">${esc(f.lead_name)}</div></td>
+        <td class="muted">${esc(f.matched_industry || '')}</td>
+        <td>${scoreHTML(f.fit_score)}</td>
+        <td>${verdictChip(f.verdict)}</td>
+        <td class="muted">${esc(f.outreach_angle || '')}</td>
+        <td class="muted">${esc(f.decision_maker_name || '—')}</td>
+      `;
+      fitBody.appendChild(tr);
+    });
+
+    // Outreach messages
+    const outreachWrap = $("detOutreachWrap");
+    outreachWrap.innerHTML = "";
+    const messages = results.outreach_messages || [];
+    if (messages.length) {
+      messages.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "msg-card";
+        card.innerHTML = `
+          <div class="msg-header">
+            <div class="msg-title">${esc(m.lead_name)}</div>
+            <div class="msg-meta">${esc(m.angle)} · ${esc(m.channel)}</div>
+          </div>
+          <div class="msg-body">${esc(m.body)}</div>
+          <div class="msg-actions">
+            <button class="btn secondary" style="font-size:.75rem; padding:6px 10px;" onclick="copyToClipboard(this, \`${esc(m.body).replace(/`/g, '\\`')}\`)">Copy</button>
+          </div>
+        `;
+        outreachWrap.appendChild(card);
+      });
+    } else {
+      outreachWrap.innerHTML = '<div class="empty" style="padding:20px;"><div class="big" style="font-size:1.2rem;">✉️</div><div>No outreach messages.</div></div>';
+    }
+
+    // Proposals
+    const proposalsWrap = $("detProposalsWrap");
+    proposalsWrap.innerHTML = "";
+    const paths = job.proposal_paths || [];
+    if (paths.length) {
+      paths.forEach(p => {
+        const fname = p.split(/[\\/]/).pop();
+        const card = document.createElement("div");
+        card.className = "prop-card";
+        card.innerHTML = `
+          <div class="prop-icon">📄</div>
+          <div class="prop-info">
+            <div class="prop-name">${esc(fname)}</div>
+            <div class="prop-meta">${esc(p)}</div>
+          </div>
+          <a href="${API}/download/proposal/${encodeURIComponent(fname)}" class="btn secondary" style="font-size:.75rem; padding:6px 12px; white-space:nowrap;">Download</a>
+        `;
+        proposalsWrap.appendChild(card);
+      });
+    } else {
+      proposalsWrap.innerHTML = '<div class="empty" style="padding:20px;"><div class="big" style="font-size:1.2rem;">📄</div><div>No proposals generated.</div></div>';
+    }
+
+    // Highlight in pipeline table
+    document.querySelectorAll("#pipeResultsBody tr").forEach(tr => {
+      // rows don't have dataset.id; we highlight by click only
+    });
+  } catch (e) { console.error(e); }
+}
+
+// ================= Fit Evaluation =================
+function renderFitResults(results) {
+  const wrap = $("fitTableWrap");
+  const body = $("fitResultsBody");
+  const empty = $("fitEmptyState");
+  body.innerHTML = "";
+
+  if (!results || !results.length) {
+    wrap.style.display = "none";
+    empty.classList.remove("hidden");
+    $("fitCountBadge").textContent = "No fit results yet";
+    return;
+  }
+
+  empty.classList.add("hidden");
+  wrap.style.display = "table";
+  $("fitCountBadge").textContent = `${results.length} lead${results.length !== 1 ? "s" : ""} evaluated`;
+
+  results.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><div class="lead-name">${esc(r.lead_name)}</div></td>
+      <td class="muted">${esc(r.matched_industry || '')}</td>
+      <td>${scoreHTML(r.fit_score)}</td>
+      <td>${verdictChip(r.verdict)}</td>
+      <td class="muted">${esc(r.priority)}</td>
+      <td class="muted">${esc(r.outreach_angle || '')}</td>
+      <td class="muted mono" style="max-width:300px;">${esc(r.reasons ? r.reasons.join('; ') : '')}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+let fitResultsCache = [];
+async function loadFitResults() {
+  // Fit results come from pipeline detail or last pipeline run
+  if (currentPipelineJobId) {
+    try {
+      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
+      const job = await res.json();
+      const results = job.results || {};
+      fitResultsCache = (results.fit_results || []).map(f => ({
+        lead_name: f.lead_name,
+        matched_industry: f.matched_industry,
+        fit_score: f.fit_score,
+        verdict: f.verdict,
+        priority: f.priority,
+        outreach_angle: f.outreach_angle,
+        reasons: f.reasons,
+      }));
+      renderFitResults(fitResultsCache);
+    } catch (e) { console.error(e); }
+  } else {
+    renderFitResults(fitResultsCache);
+  }
+}
+
+// ================= Outreach =================
+function renderOutreachMessages(messages) {
+  const wrap = $("outreachMessagesWrap");
+  const empty = $("outreachEmptyState");
+  wrap.innerHTML = "";
+
+  if (!messages || !messages.length) {
+    empty.classList.remove("hidden");
+    $("outreachCountBadge").textContent = "No messages yet";
+    return;
+  }
+
+  empty.classList.add("hidden");
+  $("outreachCountBadge").textContent = `${messages.length} message${messages.length !== 1 ? "s" : ""}`;
+
+  messages.forEach(m => {
+    const card = document.createElement("div");
+    card.className = "msg-card";
+    card.innerHTML = `
+      <div class="msg-header">
+        <div class="msg-title">${esc(m.lead_name)}</div>
+        <div class="msg-meta">${esc(m.angle)} · ${esc(m.channel)}</div>
+      </div>
+      <div class="msg-body">${esc(m.body)}</div>
+      <div class="msg-actions">
+        <button class="btn secondary" style="font-size:.75rem; padding:6px 10px;" onclick="copyToClipboard(this, \`${esc(m.body).replace(/`/g, '\\`')}\`)">Copy</button>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+let outreachCache = [];
+async function loadOutreachMessages() {
+  if (currentPipelineJobId) {
+    try {
+      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
+      const job = await res.json();
+      const results = job.results || {};
+      outreachCache = results.outreach_messages || [];
+      renderOutreachMessages(outreachCache);
+    } catch (e) { console.error(e); }
+  } else {
+    renderOutreachMessages(outreachCache);
+  }
+}
+
+// ================= Proposals =================
+function renderProposals(paths) {
+  const wrap = $("proposalsListWrap");
+  const empty = $("proposalsEmptyState");
+  wrap.innerHTML = "";
+
+  if (!paths || !paths.length) {
+    empty.classList.remove("hidden");
+    $("proposalCountBadge").textContent = "No proposals yet";
+    return;
+  }
+
+  empty.classList.add("hidden");
+  $("proposalCountBadge").textContent = `${paths.length} proposal${paths.length !== 1 ? "s" : ""}`;
+
+  paths.forEach(p => {
+    const fname = p.split(/[\\/]/).pop();
+    const card = document.createElement("div");
+    card.className = "prop-card";
+    card.innerHTML = `
+      <div class="prop-icon">📄</div>
+      <div class="prop-info">
+        <div class="prop-name">${esc(fname)}</div>
+        <div class="prop-meta">${esc(p)}</div>
+      </div>
+      <a href="${API}/download/proposal/${encodeURIComponent(fname)}" class="btn secondary" style="font-size:.75rem; padding:6px 12px; white-space:nowrap;">Download</a>
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+let proposalsCache = [];
+async function loadProposals() {
+  if (currentPipelineJobId) {
+    try {
+      const res = await fetch(`${API}/pipeline/${currentPipelineJobId}`);
+      const job = await res.json();
+      proposalsCache = job.proposal_paths || [];
+      renderProposals(proposalsCache);
+    } catch (e) { console.error(e); }
+  } else {
+    renderProposals(proposalsCache);
+  }
+}
+
+// ================= Jobs =================
+function renderJobs(jobs) {
+  const list = $("jobList");
+  list.innerHTML = "";
+  if (!jobs.length) {
+    list.innerHTML = '<li style="cursor:default;color:var(--muted-2);font-size:.85rem;">No jobs yet.</li>';
+    return;
+  }
+  jobs.forEach(j => {
+    const li = document.createElement("li");
+    li.dataset.id = j.id;
+    if (j.id === currentJobId) li.classList.add("active");
+    const isPipe = j.type === "pipeline";
+    li.innerHTML = `
+      <div class="job-main">
+        <div class="job-title">${esc(j.query || j.google_maps_query || 'Pipeline run')}</div>
+        <div class="job-meta">${isPipe ? 'Pipeline Agent' : 'Google Maps Scrape'} · ${j.results_count} results · ${new Date(j.created_at).toLocaleString()}</div>
+      </div>
+      <span class="chip ${j.status}">${j.status}</span>
+      ${!isPipe ? '<button class="icon-btn small" title="View results">👁</button>' : ''}
+      ${j.status === "completed" && !isPipe ? '<button class="icon-btn small" title="Download CSV" data-dl="'+j.id+'">⬇</button>' : ''}
+      ${isPipe ? '<button class="icon-btn small" title="View pipeline" onclick="event.stopPropagation(); loadPipelineDetail(\'' + esc(j.id) + '\')">🤖</button>' : ''}
+    `;
+    li.onclick = (e) => {
+      if (e.target.closest("button")) return;
+      if (isPipe) {
+        loadPipelineDetail(j.id);
+      } else {
+        loadJob(j.id);
+      }
+    };
+    if (!isPipe) {
+      const viewBtn = li.querySelector("button[title='View results']");
+      if (viewBtn) viewBtn.onclick = (e) => { e.stopPropagation(); loadJob(j.id); };
+      const dl = li.querySelector("button[data-dl]");
+      if (dl) dl.onclick = (e) => { e.stopPropagation(); window.location.href = `${API}/download/${j.id}`; };
+    }
+    list.appendChild(li);
+  });
+}
+
+async function loadJobs() {
+  try {
+    const res = await fetch(`${API}/jobs`);
+    renderJobs(await res.json());
+  } catch (e) { console.error(e); }
+}
+
+async function loadJob(jobId) {
+  currentJobId = jobId;
+  document.querySelectorAll("#jobList li").forEach(li => li.classList.toggle("active", li.dataset.id === jobId));
+  clearStatus();
+  setStatusPill("Loading…", true);
+  try {
+    const res = await fetch(`${API}/scrape/${jobId}`);
+    const job = await res.json();
+    currentResults = job.results || [];
+    $("filterInput").classList.toggle("hidden", job.status !== "completed");
+    $("downloadBtn").classList.toggle("hidden", !(job.has_csv && job.status === "completed"));
+    renderResults(currentResults);
+
+    if (job.status === "completed") {
+      setStatusPill("Completed", false);
+      if (job.results_count === 0) {
+        setStatus("done", "✅ Completed — but no leads were returned (headless or bot detection). Try visible mode.");
+      } else {
+        setStatus("done", `✅ Completed — ${job.results_count} leads found.`);
+      }
+      loadJobs();
+    } else if (job.status === "failed") {
+      setStatusPill("Failed", false);
+      setStatus("error", `❌ Failed: ${job.error || "unknown error"}`);
+    } else {
+      setStatusPill("Running…", true);
+    }
+  } catch (e) { console.error(e); }
+}
+
+// ================= Start scrape (existing) =================
+async function startScrape(e) {
+  e.preventDefault();
+  const query = $("query").value.trim();
+  if (!query) return;
+
+  const maxResults = Math.min(500, Math.max(1, parseInt($("maxResults").value, 10) || 10));
+  const slowMo = Math.max(0, parseInt($("slowMo").value, 10) || 0);
+  const headless = $("headless").checked;
+
+  setRunning("Scraping…");
+  setStatusPill("Running…", true);
+
+  try {
+    const res = await fetch(`${API}/scrape`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, max_results: maxResults, headless, slow_mo: slowMo }),
+    });
+    if (!res.ok) throw new Error("Failed to start scrape");
+    const data = await res.json();
+    currentJobId = data.job_id;
+
+    clearStatus();
+    setStatus("running", "<span class='spinner'></span>Browser launching and scraping in progress…");
+
+    pollTimer = setInterval(async () => {
+      try {
+        const job = await (await fetch(`${API}/scrape/${currentJobId}`)).json();
+        if (job.status === "completed") {
+          clearInterval(pollTimer);
+          setIdle();
+          setStatusPill("Completed", false);
+          currentResults = job.results || [];
+          $("filterInput").classList.toggle("hidden", job.results_count === 0);
+          $("downloadBtn").classList.toggle("hidden", !job.has_csv);
+          renderResults(currentResults);
+          if (job.results_count === 0) setStatus("done", "✅ Completed — no leads returned. (Headless mode is blocked by Google Maps; try visible mode.)");
+          else setStatus("done", `✅ Completed — ${job.results_count} leads found.`);
+          loadJobs();
+        } else if (job.status === "failed") {
+          clearInterval(pollTimer);
+          setIdle();
+          setStatusPill("Failed", false);
+          setStatus("error", `❌ Failed: ${job.error || "unknown error"}`);
+        } else {
+          setStatus("running", `<span class='spinner'></span>Scraping in progress… (${job.results_count} leads so far)`);
+        }
+      } catch (e) { console.error(e); }
+    }, 2000);
+  } catch (err) {
+    setIdle();
+    setStatusPill("Idle", false);
+    setStatus("error", `❌ Error: ${err.message}`);
+  }
+}
+
+// ================= Run pipeline =================
+async function runPipeline(e) {
+  e.preventDefault();
+  const gmQuery = $("gmQuery").value.trim();
+  const liQuery = $("liQuery").value.trim();
+  if (!gmQuery && !liQuery) {
+    setPipeStatus("error", "❌ Enter at least one query (Google Maps or LinkedIn)");
+    return;
+  }
+
+  setPipeRunning("Running pipeline…");
+  setPipeStatus("running", "<span class='spinner'></span>Pipeline executing: scrape → evaluate → outreach → propose…");
+
+  try {
+    const res = await fetch(`${API}/pipeline/run`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        google_maps_query: gmQuery || null,
+        linkedin_query: liQuery || null,
+        google_maps_max_results: parseInt($("gmMax").value, 10) || 50,
+        linkedin_max_results: parseInt($("liMax").value, 10) || 20,
+        headless: $("pipeHeadless").checked,
+        sender_name: $("senderName").value.trim() || "Your Name",
+        sender_company: $("senderCompany").value.trim() || "Your Agency",
+        service_offering: $("serviceOffering").value.trim() || null,
+        output_dir: "web/pipeline",
+      }),
+    });
+    if (!res.ok) throw new Error("Failed to start pipeline");
+    const data = await res.json();
+    const jobId = data.job_id;
+
+    // Poll for completion
+    const pipeTimer = setInterval(async () => {
+      try {
+        const job = await (await fetch(`${API}/pipeline/${jobId}`)).json();
+        if (job.status === "completed") {
+          clearInterval(pipeTimer);
+          setPipeIdle();
+          setPipeStatus("done", `✅ Pipeline complete — ${job.results_count} leads pursued, ${job.results?.proposal_paths?.length || 0} proposals.`);
+          loadPipelineRuns();
+          loadPipelineDetail(jobId);
+          loadFitResults();
+          loadOutreachMessages();
+          loadProposals();
+          // Switch to pipeline tab
+          switchTab('pipeline');
+        } else if (job.status === "failed") {
+          clearInterval(pipeTimer);
+          setPipeIdle();
+          setPipeStatus("failed", `❌ Failed: ${job.error || "unknown error"}`);
+        } else {
+          setPipeStatus("running", `<span class='spinner'></span>Pipeline running…`);
+        }
+      } catch (e) { console.error(e); }
+    }, 2000);
+  } catch (err) {
+    setPipeIdle();
+    setPipeStatus("error", `❌ Error: ${err.message}`);
+  }
+}
+
+// ================= Copy to clipboard =================
+window.copyToClipboard = function(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+};
+
+// ================= Clear buttons =================
+$("clearFitBtn").onclick = () => { fitResultsCache = []; renderFitResults([]); };
+$("clearOutreachBtn").onclick = () => { outreachCache = []; renderOutreachMessages([]); };
+$("clearProposalsBtn").onclick = () => { proposalsCache = []; renderProposals([]); };
+
+// ================= Form listeners =================
+$("scrapeForm").addEventListener("submit", startScrape);
+$("pipelineForm").addEventListener("submit", runPipeline);
+$("refreshBtn").addEventListener("click", () => { loadJobs(); loadPipelineRuns(); if (currentJobId) loadJob(currentJobId); if (currentPipelineJobId) loadPipelineDetail(currentPipelineJobId); });
+
+// ================= Boot =================
+loadJobs();
+loadPipelineRuns();
+setStatusPill("Idle", false);
+</script>
+</body>
+</html>
